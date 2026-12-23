@@ -1,20 +1,20 @@
 <!-- Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved. -->
 # Contributing
 
-Thanks for your interest. Until v1.0, the method and kit are evolving quickly and the
-project is maintained by a single author, so the most useful contributions are:
+Thank you for your interest. One person maintains this project, and it changes quickly until version 1.0. These
+contributions help most:
 
-1. **Issues** — reports from running the kit on real legacy repositories: what the
-   `orient` step misdetected, where `/cold-start` struggled, what your audit found.
-2. **Example repos** — small, self-contained legacy codebases (different stacks) we can
-   use as worked examples and CI fixtures.
-3. **Template improvements** — sharper prompts, better checklists. Keep the provenance
-   discipline intact: anything an agent writes must be markable `[inferred]`.
+1. **Reports from real old projects.** What did the agent ask? Which question was not clear? Which fact came too late?
+   Open an issue, without private data.
+2. **Facts and tests.** An example of something that looks wrong but is right, and how a test can protect it.
+3. **Corrections** of [starter.md](starter.md) and the pages.
 
-Ground rules:
-- The installer stays zero-dependency. PRs adding packages will be declined.
-- The implementation is Node.js only (`install.mjs` + the `lib/*.mjs` modules),
-  using the standard library exclusively.
-- `node test/run-tests.mjs` must pass on your platform before you open a PR.
+## Rules
 
-By participating, you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
+- People and agents follow the same guide: [AGENTS.md](AGENTS.md).
+- Tools use only the Node standard library. We do not accept packages.
+- A correction starts with a test that fails.
+- Run `node tools/run.mjs --quiet` before you open a pull request. Write what you did not check.
+- Do not promise speed or quality that nobody measured.
+
+By taking part you agree to the [Code of Conduct](CODE_OF_CONDUCT.md).

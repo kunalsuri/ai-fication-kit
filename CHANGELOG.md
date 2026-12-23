@@ -4,30 +4,25 @@
 All notable changes to this project are documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/) · Versioning: [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [Unreleased]: 0.4.0
+
+One file, `starter.md`, replaces the installer. An agent asks the owner for the facts that only people know, writes them
+down, and turns the important ones into tests that were seen to fail.
 
 ### Added
-- **C2: stage-aware `status` verdict.** `status` now consults `doctor`'s
-  read-only workflow-stage detection before computing DRIFTING/NEEDS
-  AUDIT/TRUSTED, so a repo that hasn't been scanned yet reports `NOT
-  INSTALLED` (points to `shazam`) and one whose `MODULE_MAP.md` is still
-  missing or the scaffolded template reports `NOT MAPPED YET` (points to
-  `/cold-start`) instead of the scariest verdict on day one. Stages 3-5 keep
-  today's DRIFTING/NEEDS AUDIT/TRUSTED logic unchanged. `--json` output and
-  the shields.io badge gain the two new verdict strings/colors
-  (`not installed` → grey, `not mapped yet` → blue).
+- `starter.md`: the product. `examples/invoice`: a small old project to try it on.
+- `tools/check-setup.mjs`: checks a project that was set up with `starter.md`.
+- A test harness for this repository in `tools/`: a test runner that records the tested tree, a push gate, a summary for
+  new sessions, a lookup for one file, and a tool that ticks criteria.
+- `AGENTS.md` and `.agents/` as the source of truth, and `docs/dev/` for decisions, backlog, log and plans.
+
+### Removed
+- The installer and all its commands, the templates, the `ai/` folder, the files for Cursor and Copilot, both old examples and
+  the npm release. The tag `v0.3.0` keeps version 0.3. Work after that tag that was never released (such as the
+  mode without an `ai/` folder) is in commit `eacf4ba`.
 
 ### Changed
-- **Claude Code surface migrated from slash commands to skills.** Following
-  Claude Code v2.1.3, which [merged custom commands into skills](https://code.claude.com/docs/en/skills),
-  the kit now ships its Claude workflows as skills under `.claude/skills/`
-  instead of slash-command files under .claude/commands/. All eleven distributed
-  workflows, plus the local-only implement-spec and check-docs, are now `SKILL.md`
-  skills; the nine manual diagnostics carry `disable-model-invocation: true` so
-  they stay explicit `/name` invocations. Invocation is unchanged (`/cold-start`,
-  `/add-feature`, …). Existing installs are pointed at each skill successor on
-  update via a rename registry in `lib/migrations.mjs`. The Cursor, Copilot, and
-  Antigravity surfaces are unchanged (the merge is Claude Code-specific).
+- The tools need Node 22 or newer. `starter.md` itself needs no Node.
 
 ## [0.3.0] — 2026-07-06
 
@@ -293,7 +288,7 @@ Post-release consolidation: documentation, citation metadata, audit-report hygie
 First public release of the `ai-fication-kit` — a tool to create a knowledge layer that gives AI coding agents a trusted map of any existing or legacy codebase.
 
 ### Added
-- **Onboarding docs for new users**: A single linear [`docs/GETTING-STARTED.md`](docs/GETTING-STARTED.md) (zero → trusted map in five steps, with a checkpoint after each) and a [`docs/GLOSSARY.md`](docs/GLOSSARY.md) defining every term the kit assumes (`[inferred]`/`[verified]`, Stability, slash commands, subagents, the command set). Surfaced from the top of the README and sequenced in the `docs/` index. The `legacy-calculator` example README is now a full before/after walkthrough.
+- **Onboarding docs for new users**: A single linear [`docs/GETTING-STARTED.md`](https://github.com/kunalsuri/ai-fication-kit/blob/v0.3.0/docs/GETTING-STARTED.md) (zero → trusted map in five steps, with a checkpoint after each) and a [`docs/GLOSSARY.md`](https://github.com/kunalsuri/ai-fication-kit/blob/v0.3.0/docs/GLOSSARY.md) defining every term the kit assumes (`[inferred]`/`[verified]`, Stability, slash commands, subagents, the command set). Surfaced from the top of the README and sequenced in the `docs/` index. The `legacy-calculator` example README is now a full before/after walkthrough.
 - **Doc-link guard in the test suite**: `test/run-tests.mjs` now checks that every local link in the human-facing docs (README, `docs/**`, `examples/**`) resolves on disk — the honesty check `verify` applies to the knowledge layer, now extended to the prose docs so a dead relative link fails CI. Zero dependencies, no model.
 - **Drift Detection (`drift`)**: The reverse of `verify` — reports where the code has outgrown the map. Detects `unmapped` (code-bearing directories no `MODULE_MAP.md` row covers), `vanished` (directories/entry points the map quotes that are gone), and, with the opt-in `--git` flag, `stale` (`[verified]` rows whose code changed since the verified commit). Structural checks stay execution-free; only `--git` runs a local, read-only `git`. Writes `DRIFT_MANIFEST.json` + `DRIFT_REPORT.md`; supports `--strict` (CI) and `--dry-run`. Mirrored in both runtimes (`lib/drift.mjs`, `lib/drift.py`).
 - **Value Demo (`examples/value-demo/`)**: A deterministic, zero-dependency demonstration of what the `ai/` map is worth. `measure.mjs` compares the context an agent must read to do one fixed task with and without the map on a bundled multi-module `sample-app` (~3× less, ~68% saved). A companion case study lives in `ai/lab/evaluations/`.
