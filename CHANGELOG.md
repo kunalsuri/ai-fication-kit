@@ -21,6 +21,10 @@ down, and turns the important ones into tests that were seen to fail.
   the npm release. The tag `v0.3.0` keeps version 0.3. Work after that tag that was never released (such as the
   mode without an `ai/` folder) is in commit `eacf4ba`.
 
+### Breaking
+- The workflow `ai-check.yml` of version 0.3 installs the kit from this repository without a version. The command is gone, so the
+  workflow fails. Pin it to `github:kunalsuri/ai-fication-kit#v0.3.0` or delete it. See `docs/guides/from-v0.3.md`.
+
 ### Changed
 - The tools need Node 22 or newer. `starter.md` itself needs no Node.
 

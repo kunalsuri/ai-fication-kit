@@ -118,8 +118,10 @@ function questionFaults(text) {
 
 function pinFaults(text) {
   return [
-    ...order(step(text, 5), [/If the project has no tests/, /first pin the results that the owner named/,
-      /before you write anything else/, /pin only what the owner named/, /Count the source files/]),
+    // The pinning comes before the table of files: these files include the rule tests.
+    ...order(step(text, 4), [/If the project has no tests/, /first pin the results that the owner named/,
+      /pin only what the owner named/, /\| File \| Purpose \|/]),
+    ...order(step(text, 5), [/Count the source files/]),
     ...missing([
       ['step 2 asks which results to pin', step(text, 2), /If the project has no tests.*same tomorrow/],
       ['the report line', step(text, 8), /"Tests run N of M source files"/],
@@ -223,7 +225,7 @@ test('step 2 asks the four questions and each answer has a place in a template',
 test('a project without tests gets the named results pinned first and a report of the covered files', () => {
   assert.deepEqual(pinFaults(STARTER), []);
   const copies = [
-    bad(STARTER, 'before you write anything else', 'at the end'),
+    bad(STARTER, '| File | Purpose |', '| Purpose | File |'),
     bad(STARTER, 'first pin the results', 'pin the results'),
     bad(STARTER, 'N of M source files', 'some files'),
     bad(STARTER, 'must be the same tomorrow', 'matter'),

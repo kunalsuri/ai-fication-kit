@@ -24,7 +24,7 @@ agent wrote down from the changelog.
 ## D-02: One starter file replaces the installer
 Status: accepted
 Decided: 2026-12-23
-Why: `starter.md` is the product. The installer copied 95 files into a project, and an agent then described folders that another agent can read by itself.
+Why: `starter.md` is the product. The installer copied more than 90 files into a project, and an agent then described folders that another agent can read by itself.
 An agent adapts to a project better than a program that copies text. The old kit is removed and not kept beside the new one,
 because two products in one repository confuse agents and people. The tag `v0.3.0` keeps it. The idea was not tested on
 an old project of another person first. The owner knew this and chose to go on.

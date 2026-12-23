@@ -5,7 +5,8 @@
  *
  * Usage: node tools/run.mjs [-k <text>]... [--quiet] [--list] [--repeat <n>] [--cov]
  *   -k <text>   Select tests. Give it more than once to select more. If the text is part of a file name, the whole
- *               file runs, and a complete file name selects only that file. If not, the tests whose name contains the text run.
+ *               file runs, and a complete file name selects only that file. If not, the tests whose name contains
+ *               the text run.
  *   --quiet     Print only the failures and one summary line.
  *   --list      Print files and test names. Run nothing.
  *   --repeat n  Run the selection n times.

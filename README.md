@@ -69,7 +69,8 @@ merge.
 ## Coming from version 0.3?
 
 Version 0.4 replaces the installer and the knowledge folder. [Moving from version 0.3](docs/guides/from-v0.3.md) says what to keep
-and how to uninstall. Read it before you uninstall: the old uninstaller also deletes files that you changed.
+and how to uninstall. **Your CI needs a change also if you stay on version 0.3**, because the old workflow installs the newest state
+of this repository. Read the page before you uninstall: the old uninstaller also deletes files that you changed.
 
 ## More
 

@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { commands } from '../tools/gate.mjs';
-import { project } from './helpers/repo.mjs';
+import { project, ROOT } from './helpers/repo.mjs';
 
 // A stand-in for tools/run.mjs. It passes when result.txt says "pass", and counts its runs in .git/runs.
 const RUN = `import { execFileSync } from 'node:child_process';
@@ -188,4 +188,23 @@ test('the body of a heredoc is text, and the commands around it still count', (t
     `cat <<< "x"\ngit push`, `echo $((1<<2))\ngit push\n2`]) {
     assert.equal(p.hook(line).code, 2, line);
   }
+});
+
+test('a push behind another program is seen as a push', (t) => {
+  const p = setup(t, { result: 'fail' });
+  for (const line of ['env -u FOO git push', 'timeout -s KILL 60 git push', 'exec -a n git push', 'sudo git push',
+    'sudo -u me git push', 'nice -n 5 git push', 'stdbuf -oL git push', 'eval git push', 'xargs git push',
+    'coproc git push', 'function f { git push; }; f', 'git 2>&- push', 'winpty git push']) {
+    assert.equal(p.hook(line).code, 2, line);
+  }
+  for (const line of ['sudo ls', 'env A=1 git status', 'xargs git log', 'nice -n 5 npm test']) {
+    assert.equal(p.hook(line).code, 0, line);
+  }
+});
+
+test('the hook covers both shell tools of Claude Code and blocks when it fails', () => {
+  const settings = JSON.parse(readFileSync(join(ROOT, '.claude', 'settings.json'), 'utf8'));
+  const entry = settings.hooks.PreToolUse.find(({ hooks }) => hooks.some((hook) => hook.command.includes('gate.mjs')));
+  assert.deepEqual(entry.matcher.split('|').sort(), ['Bash', 'PowerShell']);
+  assert.equal(entry.hooks[0].onFailure, 'block');
 });

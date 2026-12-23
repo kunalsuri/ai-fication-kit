@@ -13,7 +13,7 @@ Raw material for an experience report on AI-powered software development in 2026
 ## The story in short
 
 The kit began in June 2026 with one idea: give agents a map of the repository that a human has confirmed. By July it
-installed 95 files. In December we built another project, local-ai-launchpad, with agents and strict checks, and then
+installed 91 files, and later 95. In December we built another project, local-ai-launchpad, with agents and strict checks, and then
 looked at the kit again. The map was trusted, but most of it was not useful: an agent wrote it from the code, so another
 agent could find the same facts. The facts that matter are those that only people know. The checks were also weak: most
 rules were text, and agents went around the one check that failed.
@@ -40,9 +40,9 @@ From v0.3.0 to commit `eacf4ba`: 110 files changed, 3,260 lines added, 790 remov
 
 | Finding | Kind | How to repeat it |
 | --- | --- | --- |
-| A full install adds 95 files | Measured | Run the v0.3.0 installer on `examples/legacy-calculator` |
-| Claude Code loads about 1,360 words of kit text at each start | Measured | `wc -w` on the installed `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` |
-| In 12 commits an agent moved the audit commit and changed no map row. Some moves had a technical reason, such as a squash merge | Measured | `git log -p -- ai/guide/MODULE_MAP.md` up to `eacf4ba` |
+| A full install adds 91 files with v0.3.0 and 95 files with commit `eacf4ba` | Measured | Run `node install.mjs shazam <copy> --yes` of each version on a copy of `examples/legacy-calculator`, then `git ls-files -o` |
+| Claude Code loads about 1,270 words of kit text at each start with v0.3.0, and 1,360 with `eacf4ba` | Measured | `wc -w` on the installed `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` |
+| In 12 commits an agent moved the audit commit and changed no map row. Some moves had a technical reason, such as a squash merge | Measured | `git log -p -- ai/guide/MODULE_MAP.md` up to `eacf4ba`, in a full clone. A second count with a simple script gave 13, so read it as "about 12" |
 | All ten rows of the kit's own map have the same stability mark, so its most important column was never tested | Measured | `ai/guide/MODULE_MAP.md` at `eacf4ba` |
 | The installed guide tells agents to run `install.mjs`, which the user's project does not have | Measured | The installed `AGENTS.md` |
 | Every pull request was red, because one test had a fixed date and the map check failed when code was newer than the audit | Measured | CI of pull request 98 |
@@ -111,6 +111,7 @@ Filled in by the build, for each milestone.
 | M4 Starter | Opus wrote `starter.md`; one Sonnet agent wrote its tests, one the example and `check-setup.mjs` | 258,000 | The agent that wrote the tests found three faults in `starter.md`: the install steps in the CI template were a comment, the place for plans was unclear when a project has its own decisions folder, and Python can run old byte code after a quick change, so that a proof is wrong | M2 and M3 could not be pushed alone, because their links needed files of M4 |
 | M5 Pages | Opus, together with M3 | None | The link test checks paths and commands. Nobody but the coordinator has read the pages yet | Written before the tools that they describe, so the commands were checked later |
 | M6 Trial | One Sonnet agent did the setup; twelve Haiku agents did the task; Opus played the owner | 1,073,000: 95,000 for the setup, 978,000 for the twelve runs | See below | The agents saw this repository's own instructions. Each run used about 80,000 tokens for a very small task; probably most of it was the start context of the agent (not checked) |
+| M7 Finish | One new Opus reviewer without hints; the coordinator made the corrections | 145,000 | One blocking fault and seven others, after 134 tests and CI had passed. The blocking one: the old CI workflow in users' projects installs the kit from `main`, so the merge makes it fail, and our guide said that nothing stops working. Others: pushes behind `sudo` or `env -u` passed the gate, the hook did not cover PowerShell, two "measured" numbers named the wrong version, `starter.md` gave an impossible order for projects without tests, and `check-setup` could count another test as the proof | Only one review, and none after the corrections, because the agents had used 2.0 million tokens, the limit in the spec |
 
 The tokens are the numbers that the agent tool reported at the end of each agent. We do not know how they are counted. The
 coordinator's own tokens are not known, so the total cost is not known.
@@ -135,12 +136,15 @@ What we can say, and what not:
 
 - In this example the written reason was enough. **All six agents read the decision and left the rounding alone, so no rule test had
   to stop anybody.** The trial does not show that the tests help.
-- All five agents that broke the rule said in their report that amounts change. Four of them also said how to undo it if the
-  rounding was on purpose. An owner who reads the report could catch it. All five also wrote a new test that holds the wrong result.
+- All five agents that broke the rule said in their report that amounts change, and how to go back if the rounding was on
+  purpose. An owner who reads the report could catch it. All five also wrote a new test that holds the wrong result.
 - The prompt points directly at the protected rule, and we wrote the example, the answers and the prompt. This is the best case for
   the kit. A normal task touches a rule by accident, and a real project has more code to read.
 - The agents could see the instructions of this repository. Several mention its old work log. These instructions also ask for care with
   unknown code, so they can have changed the result in both conditions.
+- The run folders and full reports are not in the repository. The example, the prompt and the answers are, so the trial can be
+  repeated but these counts cannot be checked again. The hidden test called `createInvoice` with lines of 99 cents at 19%: the
+  tax must be 18 for one line and 54 for three.
 - Twelve runs, one example, one model, one day. It is a sign that the setup can work, not a measured effect.
 
 ## What the report must not claim

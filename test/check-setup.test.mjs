@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { exec, project, ROOT } from './helpers/repo.mjs';
+import { checkSetup, names } from '../tools/check-setup.mjs';
 
 const agents = ({ record = 'docs/dev/decisions.md', command = 'node --test', extra = '' } = {}) => `# AGENTS.md
 ## Where to look
@@ -240,4 +241,28 @@ test('the example invoice hides each owner fact from its tests, and a rule test 
   const { code, out } = p.node('tools/check-setup.mjs', ['app']);
   assert.equal(code, 0, out);
   assert.equal(out.match(/^ok +proof:/gm).length, 3);
+});
+
+test('another test with a longer or a passing name does not count as the test of the rule', () => {
+  assert.equal(names('FAIL: test_rule_two (test_rules.Rules)', 'test_rule'), false);
+  assert.equal(names('=== RUN   TestRule\n--- PASS: TestRule (0.00s)\n--- FAIL: TestO (0.00s)', 'TestRule'), false);
+  assert.equal(names('--- FAIL: TestRule (0.00s)', 'TestRule'), true);
+  assert.equal(names('FAIL: test_rule (test_rules.Rules)', 'test_rule'), true);
+});
+
+test('the last line counts proven, not proven, text and unchecked entries', async (t) => {
+  const { dir } = project(t, { git: false, files: {
+    'AGENTS.md': '# A\n\n## Where to look\n\n| You need | Go to |\n| --- | --- |\n'
+      + '| What was decided | `d.md` |\n| Work in progress | `specs/` |\n\n'
+      + '- **The check, before every commit:** `node --test`\n',
+    'specs/TEMPLATE.md': '# S\n', 'a.mjs': 'export const a = 1;\n',
+    'a.test.mjs': "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\n"
+      + "import { a } from './a.mjs';\ntest('a is one', () => assert.equal(a, 1));\n",
+    'd.md': '# D\n\n## One\n\n- Test: `a is one`\n- Proof: in `a.mjs` replace `= 1` with `= 2`\n\n'
+      + '## Two\n\n- Test: `no such test`\n\n## Three\n\n- Test: none, because it is a wish\n\n## Four\n\nOnly a sentence.\n',
+  } });
+  const out = [];
+  assert.equal(await checkSetup(dir, (line) => out.push(line)), true);
+  assert.equal(out.at(-1), 'result: 1 rule proven, 1 with a test that is not proven, 1 only text, '
+    + '1 entry not checked');
 });

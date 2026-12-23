@@ -15,7 +15,8 @@
  *   rules     Each rule entry has a `Test:` line. At least one has a `Proof:` line in the form of the template.
  *   proof     Each proof text is once in its file. In a new copy, the tool replaces it. The check must then fail, and
  *             its output must name the test.
- * The tool never writes into the project. It lists the rules that are only text.
+ * The tool never writes into the project. It lists the rules that are only text. Its result line counts the proven
+ * rules: "GOOD" does not mean that each entry has a proof.
  *
  * Exit codes: 0 good. 1 a fault. 2 bad usage.
  *
@@ -40,6 +41,7 @@ const LIMIT = 10 * 60 * 1000;
 const KEEP = 16 * 1024 * 1024;
 const FIELD = /^\s*(?:[-*]\s+)?(?:\*\*)?(Said by|Why|Where|Test|Proof)(?:\*\*)?\s*:(?:\*\*)?\s*(.*?)\s*$/;
 const PROOF = /^in (`+)(.+?)\1 replace (`+)(.+?)\3 with (`+)(.*?)\5\.?$/;
+const GO_LINE = /^\s*(=== (RUN|PAUSE|CONT|NAME)\b|--- (PASS|SKIP):)/;
 const PASS_LINE = /^\s*(# Subtest:|ok \d|[✔✓﹣]|PASS(ED)?\b)|(\.\.\. ok|\bPASSED(\s+\[\s*\d+%\])?)\s*$/;
 
 const read = (path) => readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
@@ -204,9 +206,18 @@ export function runCommand(command, cwd, limit = LIMIT) {
 
 /** True when the output of a failed run names the test on a line that does not report a pass. */
 export function names(output, test) {
-  const plain = output.replace(/\u001b\[[0-9;]*m/g, '').split(/\r?\n/).filter((line) => !PASS_LINE.test(line));
+  const plain = output.replace(/\u001b\[[0-9;]*m/g, '')
+    .split(/\r?\n/).filter((line) => ![PASS_LINE, GO_LINE].some((form) => form.test(line)));
   const text = plain.join('\n');
-  return text.includes(test) || text.replace(/\\([\\#])/g, '$1').includes(test); // TAP escapes # and \
+  const has = (all) => {
+    for (let at = all.indexOf(test); at >= 0; at = all.indexOf(test, at + 1)) {
+      // test_rule is not test_rule_two: the name must not go on.
+      const goesOn = (a, b) => /^[\p{L}\p{N}_]{2}$/u.test(a + b);
+      if (!goesOn(all[at - 1] ?? '', test[0]) && !goesOn(test.at(-1), all[at + test.length] ?? '')) return true;
+    }
+    return false;
+  };
+  return has(text) || has(text.replace(/\\([\\#])/g, '$1')); // TAP escapes # and \
 }
 
 /** Run `work` with a new copy of the project, and remove the copy. */
@@ -327,14 +338,19 @@ export async function checkSetup(folder, say = console.log, limit = LIMIT) {
   report('rules', bad, `${rules.length} rule entries, ${proofs.length} with a proof`);
   if (others.length) say(`note   not checked as rules (no field line): ${others.join('; ')}`);
 
+  const failed = new Set();
   if (!proofs.length) fault('proof', 'not run, there is no proof');
   for (const proof of proofs) {
     if (!passes) {
+      failed.add(proof.title);
       fault('proof', `"${proof.title}": not run, the check does not pass`);
       continue;
     }
     const text = await prove(dir, command, proof, limit);
-    if (text) fault('proof', `"${proof.title}": ${text}`);
+    if (text) {
+      failed.add(proof.title);
+      fault('proof', `"${proof.title}": ${text}`);
+    }
     else ok('proof', `"${proof.title}": the check fails and names ${proof.test}`);
   }
 
@@ -343,6 +359,11 @@ export async function checkSetup(folder, say = console.log, limit = LIMIT) {
     if (none) say(`note   only text: "${rule.title}" (${none})`);
     else if (rule.tests.length && !rule.proofs.length) say(`note   test not proven, no proof: "${rule.title}"`);
   }
+  const text = rules.filter((rule) => rule.tests.length && rule.tests.every((test) => /^none\b/i.test(test))).length;
+  const proven = rules.filter((rule) => rule.proofs.length && !failed.has(rule.title)).length;
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  say(`result: ${count(proven, 'rule', 'rules')} proven, ${rules.length - proven - text} with a test that is not proven, `
+    + `${text} only text, ${count(others.length, 'entry', 'entries')} not checked`);
   return good;
 }
 

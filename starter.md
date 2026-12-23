@@ -107,7 +107,14 @@ Show the owner:
 
 ### Step 4. Create the files
 
-Work on a new branch named `agent-setup`. Use the templates at the end of this file:
+Work on a new branch named `agent-setup`.
+
+**If the project has no tests,** first pin the results that the owner named, before you create the files below. Run the code,
+note today's result, and compare it with the owner's words. If they agree, write a test for it. If they do not agree, write no
+test and ask. In this step pin only what the owner named. If a part cannot be tested without changing it, list it and do not
+change it.
+
+Then use the templates at the end of this file:
 
 | File | Purpose |
 | --- | --- |
@@ -138,10 +145,6 @@ For each fact from questions 1 to 3, write one entry in the decisions file and o
 
 The name of the test says the rule. The message on failure gives the reason, so that the next agent understands it. Facts
 from question 4 go in the stop list of `AGENTS.md`. They are only text, so say that in the report.
-
-**If the project has no tests,** first pin the results that the owner named: run the code, note today's result, and show it to
-the owner's words. If they do not agree, write no test for it and ask. Do this before you write anything else, and pin only
-what the owner named. If a part cannot be tested without changing it, list it and do not change it.
 
 **Say how little is covered.** Count the source files, and count those that at least one test runs. Use the coverage tool of
 the language if it needs no installation. Otherwise count by hand and say so.

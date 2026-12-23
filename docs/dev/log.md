@@ -6,3 +6,4 @@ One line for each event, newest last. The form is in [README.md](README.md#forms
 
 - [2026-12-23] decide | The owner approved [the v0.4 plan](specs/v0.4-starter-and-harness.md): one starter file and a test harness.
 - [2026-12-23] repair | A test fixture with a fixed date had expired and made each pull request red. It uses today's date now.
+- [2026-12-23] build | Version 0.4: `starter.md`, the harness in `tools/`, `docs/dev/`, new pages; the old kit is removed. Trial and review are in [the evolution file](../reports/evolution-2026.md).

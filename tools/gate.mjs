@@ -12,6 +12,8 @@
  *
  * Limits:
  * - `bash -c "git push"`, `"$(git push)"` (also in a heredoc), Git aliases and scripts pass the gate.
+ * - Other programs that start programs, such as `ssh host git push` or `make push`, pass the gate.
+ * - The gate reads PowerShell lines with the rules of a Unix shell.
  * - The gate does not read Git push settings, such as push.default=matching or remote.<name>.push.
  * - Only Git commands count as a change before a push. Other commands that write files pass.
  * - A hook that times out blocks only with "onFailure": "block" in .claude/settings.json. Old versions of Claude Code
@@ -28,8 +30,10 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const CHANGES = new Set(['commit', 'merge', 'checkout', 'switch', 'reset', 'rebase', 'cherry-pick', 'revert', 'pull',
   'am', 'stash']);
 // Words that can stand before the program name.
-const LEADERS = new Set(['{', '!', 'if', 'then', 'elif', 'else', 'while', 'until', 'do', 'time', 'command', 'exec',
-  'env', 'nohup', 'timeout']);
+const LEADERS = new Set(['{', '!', 'if', 'then', 'elif', 'else', 'while', 'until', 'do', 'time', 'command']);
+// Programs that start another program. Their options are not known here: the next word "git" counts as the program.
+const STARTERS = new Set(['env', 'exec', 'eval', 'nohup', 'timeout', 'sudo', 'doas', 'nice', 'ionice', 'stdbuf',
+  'setsid', 'xargs', 'coproc', 'function', 'winpty', 'caffeinate', 'builtin']);
 const SHELL = /^(.*[\\/])?(ba|z|da|k|fi)?sh(\.exe)?$/i;
 const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
 
@@ -106,7 +110,7 @@ export function commands(line) {
       const sign = line.slice(start, i + 1);
       const sum = line.lastIndexOf('((', start) > line.lastIndexOf('))', start); // 1<<2 inside $(( ))
       if (!sum && (sign === '<<' || sign === '<<-')) heredoc = sign;
-      redirect = true;
+      redirect = !/[<>]&-$/.test(sign); // 2>&- has no target
     } else if (';&|()`\n'.includes(c)) {
       endCommand();
       if (c !== '\n') continue;
@@ -125,6 +129,9 @@ export function commands(line) {
   return list;
 }
 
+const GIT = /^git(\.exe)?$/;
+const nameOf = (word) => word.split(/[\\/]/).pop().toLowerCase();
+
 /** Read one command. Returns { program, args, env }: the program name without folder, and the VAR= names before it. */
 function parse(words) {
   const env = [];
@@ -132,10 +139,16 @@ function parse(words) {
   let wrapped = false;
   for (; i < words.length; i++) {
     if (ASSIGNMENT.test(words[i])) env.push(words[i].split('=')[0]);
-    else if (LEADERS.has(words[i])) wrapped = true;
-    else if (!(wrapped && /^(-|\d)/.test(words[i]))) break; // options and durations of env, time, timeout
+    else if (STARTERS.has(nameOf(words[i]))) {
+      const next = words.findIndex((word, at) => at > i && GIT.test(nameOf(word)));
+      if (next < 0) break;
+      env.push(...words.slice(i, next).filter((word) => ASSIGNMENT.test(word)).map((word) => word.split('=')[0]));
+      i = next;
+      break;
+    } else if (LEADERS.has(words[i])) wrapped = true;
+    else if (!(wrapped && /^(-|\d)/.test(words[i]))) break; // options of time and command
   }
-  const program = (words[i] ?? '').split(/[\\/]/).pop().toLowerCase();
+  const program = nameOf(words[i] ?? '');
   return { program, args: words.slice(i + 1), env };
 }
 
