@@ -26,6 +26,7 @@ is a good result. The method, the tasks and the success limits are in [the plan]
 ## Progress
 
 - 2026-12-23: the plan is fixed after a pilot. No counted run yet.
+- 2026-12-23: part 1 is done: 11 of 11 setups pass `tools/check-setup.mjs`. Parts 2 and 3 run. The plan lists three changes.
 
 ## Tried and failed
 

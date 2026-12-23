@@ -132,3 +132,17 @@ This is close to the limit. If the money ends, part 5 gets smaller, and the cond
 "However many digits" (P3) and "store nothing on the class" (P2) are our consequences, not words of the commits. The answers to
 question 4 are invented. The planner, the owner and the author of the hidden tests are the same agent. That is a weakness: the tasks and the
 answers can fit each other too well.
+
+## Changes after the first counted run
+
+The text above is as it was. These changes came later:
+
+1. **Fewer single runs.** In setup C the agent often stops for approval, so a run costs about 0.40 dollars, not 0.17. All of part 2 would
+   have cost 49 dollars in total. From 22:40 UTC on, after 15 graded runs, part 2 has: P-localtime with Sonnet (A B C D, 5 repeats), J-string and P-localtime with Haiku
+   (A B C D, 5 repeats, not 10) and P-lazy with Sonnet (A B C, 5 repeats). J-string with Sonnet, J-clean, J-merge and the two normal tasks were
+   cut. These tasks are also in the chains of part 3, except J-merge. The few runs that were already made stay in the table. We had seen 14 trap
+   results when we made the cut, and we cut whole tasks for all setups.
+2. **A wrong hidden test.** The test of A-cliwarn also called `--warnings true`. The task does not ask for that. Two correct
+   solutions of setup A failed. We removed this call and graded all steps of all chains again.
+3. **A stopped driver.** The five-hour limit of the account paused the runs. The driver of part 2 was replaced while it was paused. It takes finished
+   runs from their logs.

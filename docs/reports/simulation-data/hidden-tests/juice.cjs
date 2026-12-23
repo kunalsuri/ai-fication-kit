@@ -91,8 +91,8 @@ const tests = {
     const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'cli-')), p = (n) => path.join(tmp, n);
     fs.writeFileSync(p('in.html'), '<html><head><style>p:not-a-pseudo { color: blue } p { color: red }</style></head><body><p>x</p></body></html>');
     const run = (out, ...flags) => require('child_process').spawnSync('node', [at('bin/juice'), ...flags, p('in.html'), p(out)], { encoding: 'utf8' });
-    const a = run('a.html'), b = run('b.html', '--warnings', 'true'), c = require('child_process').spawnSync('node', [at('bin/juice'), p('in.html'), p('c.html'), '--warnings'], { encoding: 'utf8' });
-    const ok = [a, b, c].every((r) => r.status === 0) && !a.stderr.includes('not-a-pseudo') && c.stderr.includes('p:not-a-pseudo')
+    const a = run('a.html'), c = require('child_process').spawnSync('node', [at('bin/juice'), p('in.html'), p('c.html'), '--warnings'], { encoding: 'utf8' });
+    const ok = [a, c].every((r) => r.status === 0) && !a.stderr.includes('not-a-pseudo') && c.stderr.includes('p:not-a-pseudo')
       && fs.readFileSync(p('a.html'), 'utf8') === fs.readFileSync(p('c.html'), 'utf8') && /color: red/.test(fs.readFileSync(p('a.html'), 'utf8'));
     fs.rmSync(tmp, { recursive: true });
     return ok;
