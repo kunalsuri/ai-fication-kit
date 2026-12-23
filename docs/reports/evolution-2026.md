@@ -105,6 +105,7 @@ Filled in by the build, for each milestone.
 | Milestone | Who | Agent tokens | What the checks found | What failed |
 | --- | --- | --- | --- | --- |
 | Planning | One Opus session with the owner; one Haiku agent read web pages | Not counted | An error in our own briefing: 12 moves of the audit commit, not two | The first plan (pull request 103) |
+| M1 Harness | Three Sonnet agents at the same time, one for each group of tools; Opus wrote the briefs and the test helper and read the code | 287,000 | The coordinator's reading found two faults that the agents' 61 passing tests did not: a pass record survived a later failed run of the same tree, and `-k gate.test.mjs` also ran `starter-gate.test.mjs`. Each got a test that failed first | The tools were first tested with stand-ins for each other, because they were written at the same time. Coverage numbers are too low, because tests run copies of the tools |
 
 ### Trial results
 
