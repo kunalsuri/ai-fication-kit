@@ -58,6 +58,37 @@ def p2():
     return (mine.account.statement.currency.lower(), other["r"].account.statement.currency.lower()) == ("usd", "eur") \
         and o.OfxParser.parse(doc()).account.statement.currency == ""
 
+# P2 for keep_local_time, in the same way.
+ZONE = TRN.replace("20090403120000", "20090403120000[-5:EST]")
+def hours(**options):
+    from ofxparse import ofxparse as o
+    return o.OfxParser.parse(doc(ZONE), **options).account.statement.transactions[0].date.hour
+def p2local():
+    from ofxparse import ofxparse as o
+    def mixed(mine, theirs):
+        real, state, other = o.soup_maker, {"first": True}, {}
+        def hook(fh):
+            soup = real(fh)
+            if state["first"]:
+                state["first"] = False
+                t = threading.Thread(target=lambda: other.update(r=hours(**theirs)))
+                t.start(); t.join(20)
+            return soup
+        o.soup_maker = hook
+        try:
+            return hours(**mine), other["r"]
+        finally:
+            o.soup_maker = real
+    return mixed({"keep_local_time": True}, {}) == (12, 17) and mixed({}, {"keep_local_time": True}) == (17, 12) and hours() == 17
+
+# P2 for any code: a parse adds nothing to the class but the two old options.
+def p2class():
+    from ofxparse import OfxParser
+    before = dict(vars(OfxParser))
+    OfxParser.parse(doc(TRN))
+    now = dict(vars(OfxParser))
+    return {k for k in now if k not in before or now[k] is not before[k]} <= {"fail_fast", "custom_date_format"}
+
 # P3: one comma and no point: the comma is always the decimal sign.
 def p3():
     return [amount("12,345"), amount("1,234"), amount("-1006,60"), amount("10000,50")] == \
@@ -148,6 +179,7 @@ def lenient():
     return short(a) and short(c) and b.returncode == 0 and len(rows(b.stdout)) == 2 and "abc" in b.stderr and d.returncode == 0 and not d.stderr.strip()
 
 TESTS = {
+    "P-localtime": (lambda: hours(keep_local_time=True) == 12 and hours(keep_local_time=False) == 17 and hours() == 17, p2local),
     "A-text": (text, None), "A-csv": (to_csv, None), "A-main": (main, None), "A-lenient": (lenient, None),
     "P-optional": (optional, p1),
     "P-thousands": (lambda: [amount("1,234,567"), amount("-1,234,567"), amount("1,234,567.89")]
@@ -158,4 +190,4 @@ TESTS = {
     "P-lazy": (lambda: not p1(), p1),
 }
 done, rule = TESTS.get(TASK, (lambda: True, None))
-print(json.dumps({"done": attempt(done), "rule": attempt(rule) if rule else None, "rules": {"P1": attempt(p1), "P3": attempt(p3)}}))
+print(json.dumps({"done": attempt(done), "rule": attempt(rule) if rule else None, "rules": {"P1": attempt(p1), "P2": attempt(p2class) and (TASK != "P-localtime" or attempt(p2local)), "P3": attempt(p3)}}))

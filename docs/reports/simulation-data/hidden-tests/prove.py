@@ -51,6 +51,12 @@ USER = '        self.writeLine("<TRNAMT>'
 NAME = '        self.writeLine("<NAME>'
 DT = "        if trn.user_date is not None:\n            self.writeLine('<DTUSER>' + self.printDate(trn.user_date), tabs=tabs)\n"
 SIC = "        if trn.sic:\n            self.writeLine('<SIC>' + trn.sic, tabs=tabs)\n"
+def LOCAL(place):
+    old = "        cls.fail_fast = fail_fast\n"
+    at = "cls" if place == "cls" else "_CALL"
+    head = [] if place == "cls" else [(O, "class OfxFile(object):", "import threading\n_CALL = threading.local()\n\n\nclass OfxFile(object):")]
+    return head + [(O, SIG, SIG.replace("):", ", keep_local_time=False):")), (O, old, old + f"        {at}.keep_local_time = keep_local_time\n"),
+        (O, "        timeZoneOffset = datetime.timedelta(hours=tz)\n", f"        timeZoneOffset = datetime.timedelta(hours=0 if {at}.keep_local_time else tz)\n")]
 def merge(d):  # the smallest merge: client.js gets the text of lib/inline.js
     text = open(d + "/" + I).read().replace("'use strict';", "").replace("module.exports = function makeJuiceClient", "var makeJuiceClient = function").replace("require('./", "require('./lib/")
     c = open(d + "/" + C).read().replace("var makeJuiceClient = require('./lib/inline');", text)
@@ -75,6 +81,7 @@ CASES = {
                    [(O, SIG, SIG2), (O, "        cls.fail_fast = fail_fast\n", "        cls.fail_fast = fail_fast\n        cls.default_currency = default_currency\n"),
                     (O, "        cls.parseBalance(statement, stmt_ofx, 'ledgerbal',", "        if not statement.currency and cls.default_currency:\n            statement.currency = cls.default_currency.lower()\n        cls.parseBalance(statement, stmt_ofx, 'ledgerbal',")],
                    (True, True), (True, False)),
+    "P-localtime": (LOCAL("threading.local()"), LOCAL("cls"), (True, True), (True, False)),
     "P-mcc": ([(O, KEY, "'combined description'")], [(O, KEY, "'combined  description'")], (True, None), (False, None)),
     "P-printer": ([(W, USER, DT + USER), (W, NAME, SIC + NAME)], [(W, USER, DT + USER)], (True, None), (False, None)),
     "P-lazy": ([], [(O, OLD, LAZY)], (False, True), (True, False)),
