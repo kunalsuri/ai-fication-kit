@@ -1,0 +1,14 @@
+{
+  "name": "invoice",
+  "version": "2.7.3",
+  "private": true,
+  "description": "Writes invoices and the monthly file for the bookkeeper",
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "invoice": "node bin/invoice.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

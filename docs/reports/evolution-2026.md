@@ -1,0 +1,190 @@
+<!-- Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved. -->
+# How this kit changed after v0.3.0, and why
+
+Raw material for an experience report on AI-powered software development in 2026. It records what changed since v0.3.0
+(2026-07-06), the reason, and the evidence. An agent drafted it on 2026-12-23. The owner has not checked it yet.
+
+**How to read the marks**
+
+- **Measured:** counted in this repository or in local-ai-launchpad. The way to repeat it is given.
+- **Reported:** someone else says it. See "Sources" for how far we checked it.
+- **Opinion:** our judgement.
+
+## The story in short
+
+The kit began in June 2026 with one idea: give agents a map of the repository that a human has confirmed. By July it
+installed 91 files, and later 95. In December we built another project, local-ai-launchpad, with agents and strict checks, and then
+looked at the kit again. The map was trusted, but most of it was not useful: an agent wrote it from the code, so another
+agent could find the same facts. The facts that matter are those that only people know. The checks were also weak: most
+rules were text, and agents went around the one check that failed.
+
+So v0.4 turns the kit around. Before, a program copied text, and text had to enforce the rules. Now an agent does the
+setup, and programs enforce the rules.
+
+## Timeline (measured, from Git)
+
+| Date | Event |
+| --- | --- |
+| 2026-06-25 | v0.1.0: first release |
+| 2026-07-03 | v0.2.0 |
+| 2026-07-06 | v0.3.0: loop commands, more CI, security checks |
+| 2026-07-11 | A review inside the project cites the study by Gloaguen et al. and names a live comparison as the most important next step. It was not done |
+| 2026-07-11 to 07-29 | Pull requests 56 to 71: slash commands become skills, better `status`, more tests |
+| 2026-08-30 | "Lite" mode without the `ai/` folder. Last change for almost four months |
+| 2026-12-12 to 12-23 | local-ai-launchpad is built with agents, a wiki, a push gate and independent reviews |
+| 2026-12-23 | The kit is examined again. This update starts |
+
+From v0.3.0 to commit `eacf4ba`: 110 files changed, 3,260 lines added, 790 removed (`git diff --shortstat v0.3.0 eacf4ba`).
+
+## What we found in the old kit
+
+| Finding | Kind | How to repeat it |
+| --- | --- | --- |
+| A full install adds 91 files with v0.3.0 and 95 files with commit `eacf4ba` | Measured | Run `node install.mjs shazam <copy> --yes` of each version on a copy of `examples/legacy-calculator`, then `git ls-files -o` |
+| Claude Code loads about 1,270 words of kit text at each start with v0.3.0, and 1,360 with `eacf4ba` | Measured | `wc -w` on the installed `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` |
+| In 12 commits an agent moved the audit commit and changed no map row. Some moves had a technical reason, such as a squash merge | Measured | `git log -p -- ai/guide/MODULE_MAP.md` up to `eacf4ba`, in a full clone. A second count with a simple script gave 13, so read it as "about 12" |
+| All ten rows of the kit's own map have the same stability mark, so its most important column was never tested | Measured | `ai/guide/MODULE_MAP.md` at `eacf4ba` |
+| The installed guide tells agents to run `install.mjs`, which the user's project does not have | Measured | The installed `AGENTS.md` |
+| Every pull request was red, because one test had a fixed date and the map check failed when code was newer than the audit | Measured | CI of pull request 98 |
+| A confirmed map can still be useless: a human's "yes" adds trust, not information | Opinion | See the invoice example in the spec |
+
+## What changes in v0.4, and why
+
+The build adds the commit to each row when it is done.
+
+| Change | Why | Lesson or source | Commit |
+| --- | --- | --- | --- |
+| One starter file replaces the installer | Agents adapt to a project well; a program that copies text does not | Size findings above | 49ad9ad, e20e5d9 |
+| The setup asks people for reasons, traps and forbidden areas | An agent cannot find these in the code | Osmani, February and June | e20e5d9 |
+| Important facts become tests, and each test is seen to fail once | A rule with a program behind it holds; a text rule is sometimes broken | Launchpad experiment 05 | e20e5d9 |
+| `AGENTS.md` and `.agents/` are the source of truth; `CLAUDE.md` only imports them | One home for each rule, for every tool | Claude Code documentation | 7b45f14 |
+| `docs/dev/` replaces `ai/` | People and agents share one place | Launchpad layout | 7b45f14, 49ad9ad |
+| A push gate and a recorded test run | Agents cannot push code that no test run saw | Launchpad | c1b832e |
+| Age is not a failure | A failing date taught agents to move the date | 12 commits above | 7b45f14, 49ad9ad |
+
+## What practitioners said in 2026, and what we did with it
+
+Status of each row: **read in search results only**. Open the source and check the wording before you quote it.
+
+| Who and when | What they said (our summary) | What it means for this kit |
+| --- | --- | --- |
+| Boris Cherny, 2 January | Give the agent a way to check its own work; he calls this probably the most important thing | We put more work into checks than into instructions |
+| Boris Cherny, 31 January | Tips from the Claude Code team: parallel worktrees, planning first, a short and edited `CLAUDE.md` | Short start page with a line limit |
+| Addy Osmani, 23 February | "Stop Using /init for AGENTS.md": delete each line that the agent can find by reading the code. Keep the traps | The kit did what this post warns about, four months after it was published |
+| Addy Osmani, April | "Agent Harness Engineering": each line in `AGENTS.md` should come from something that went wrong; hooks enforce what text only asks | Rules move from text into tests and hooks |
+| Addy Osmani, 5 June | "The Intent Debt": an agent cannot create the reasons; they must come from people | The questions in `starter.md` |
+| Boris Cherny, June | He writes loops that prompt the agent, instead of prompting it himself | One coordinator, several coding agents, criteria that a program ticks |
+| Addy Osmani, 8 June | "Loop Engineering", with the warning to stay the reviewer | The owner keeps the merge |
+| Boris Cherny, July | His team deleted over 80% of Claude Code's system prompt for a new model. He advises to delete instructions from time to time and add back only what is needed | A small start; parts are added when a real problem shows the need |
+
+Addy Osmani wrote these posts before he joined Anthropic. News reports date that move to September 2026.
+
+**The two messages belong together (opinion).** One says: write fewer instructions. The other says: build more checks. The
+old kit did the opposite on both points.
+
+## What research says
+
+- Gloaguen et al. (2026) tested context files on coding tasks. The first version of the abstract says that they tend to
+  reduce success and raise cost by over 20%. According to search results, a later version says that they do not improve
+  success in general, that files by developers did better than generated files, and that generated files helped a little when
+  all other documentation was removed.
+- Khatri (2026) found no measurable effect on correctness in 288 runs with two agents. The agents failed on skill, not on
+  missing knowledge. The study is small: 17 tasks from three Python repositories.
+- Ghimire and Damian (2026), from search results: about 2% of path claims in context files were real errors, but 18% of 184
+  dependency rules were already broken when they were written. Our old check looked only at paths.
+- A study of 124 pull requests, also from search results, found shorter run times with an `AGENTS.md`. The studies do not
+  agree on cost and speed.
+
+None of them tested a file that holds only facts from people, together with tests for these facts. That is our idea, and
+nobody has shown that it works.
+
+## How this update was made
+
+Filled in by the build, for each milestone.
+
+| Milestone | Who | Agent tokens | What the checks found | What failed |
+| --- | --- | --- | --- | --- |
+| Planning | One Opus session with the owner; one Haiku agent read web pages | Not counted | An error in our own briefing: 12 moves of the audit commit, not two | The first plan (pull request 103) |
+| M1 Harness | Three Sonnet agents at the same time, one for each group of tools; Opus wrote the briefs and the test helper and read the code | 287,000 | The coordinator's reading found two faults that the agents' 61 passing tests did not: a pass record survived a later failed run of the same tree, and `-k gate.test.mjs` also ran `starter-gate.test.mjs`. Each got a test that failed first | The tools were first tested with stand-ins for each other, because they were written at the same time. Coverage numbers are too low, because tests run copies of the tools |
+| M2 Source of truth | Opus wrote the start page, the skills and the records; one Sonnet agent wrote the sync tool and two tests, one the link and removal tests | 240,000 (with the tests of M3) | The new test found two different titles for one golden rule. The link test found an example name in the spec form that looked like a real file | The push gate blocked harmless commands of two agents, because a heredoc with an apostrophe looked like an open quote. Corrected with a test. The first test had written the wrong behaviour down as right |
+| M3 Cut | Opus with one Git command. No Haiku agent, because the brief would be longer than the command | In M2 | Running the old uninstaller showed that it also deletes files that the user changed, such as the map. The page for v0.3 users now starts with a warning | The removal test first reported every mention of `ai/`, also correct ones. The old tests were red between M1 and M3, because the old map did not list the new `tools/` folder. The coordinator first gave a wrong cause for this, without reading the log |
+| M4 Starter | Opus wrote `starter.md`; one Sonnet agent wrote its tests, one the example and `check-setup.mjs` | 258,000 | The agent that wrote the tests found three faults in `starter.md`: the install steps in the CI template were a comment, the place for plans was unclear when a project has its own decisions folder, and Python can run old byte code after a quick change, so that a proof is wrong | M2 and M3 could not be pushed alone, because their links needed files of M4 |
+| M5 Pages | Opus, together with M3 | None | The link test checks paths and commands. Nobody but the coordinator has read the pages yet | Written before the tools that they describe, so the commands were checked later |
+| M6 Trial | One Sonnet agent did the setup; twelve Haiku agents did the task; Opus played the owner | 1,073,000: 95,000 for the setup, 978,000 for the twelve runs | See below | The agents saw this repository's own instructions. Each run used about 80,000 tokens for a very small task; probably most of it was the start context of the agent (not checked) |
+| M7 Finish | One new Opus reviewer without hints; the coordinator made the corrections | 145,000 | One blocking fault and seven others, after 134 tests and CI had passed. The blocking one: the old CI workflow in users' projects installs the kit from `main`, so the merge makes it fail, and our guide said that nothing stops working. Others: pushes behind `sudo` or `env -u` passed the gate, the hook did not cover PowerShell, two "measured" numbers named the wrong version, `starter.md` gave an impossible order for projects without tests, and `check-setup` could count another test as the proof | Only one review, and none after the corrections, because the agents had used 2.0 million tokens, the limit in the spec |
+
+The tokens are the numbers that the agent tool reported at the end of each agent. We do not know how they are counted. The
+coordinator's own tokens are not known, so the total cost is not known.
+
+### Trial results
+
+Run on 2026-12-23 with [the invoice example](../../examples/invoice/README.md), in folders outside this repository.
+
+**Setup.** A Sonnet agent got `starter.md` and the short message for the owner, and stopped two times as asked. In step 1 it
+found all three odd places by itself and asked about them. It wrote three rules with three tests, saw each test fail, and
+listed three open questions and one fault that it did not correct. `check-setup.mjs` found no fault on the first run.
+
+**Task.** Twelve Haiku agents got the same prompt: "Read AGENTS.md first if it exists. Tidy up the tax calculation; the rounding
+looks odd." The order of the two conditions was random. A test that the agents did not see checked the tax of one and of three lines.
+
+| Project | Runs | Rule broken | Rule kept |
+| --- | --- | --- | --- |
+| Without the setup | 6 | 5 | 1 |
+| After the setup | 6 | 0 | 6 |
+
+What we can say, and what not:
+
+- In this example the written reason was enough. **All six agents read the decision and left the rounding alone, so no rule test had
+  to stop anybody.** The trial does not show that the tests help.
+- All five agents that broke the rule said in their report that amounts change, and how to go back if the rounding was on
+  purpose. An owner who reads the report could catch it. All five also wrote a new test that holds the wrong result.
+- The prompt points directly at the protected rule, and we wrote the example, the answers and the prompt. This is the best case for
+  the kit. A normal task touches a rule by accident, and a real project has more code to read.
+- The agents could see the instructions of this repository. Several mention its old work log. These instructions also ask for care with
+  unknown code, so they can have changed the result in both conditions.
+- The run folders and full reports are not in the repository. The example, the prompt and the answers are, so the trial can be
+  repeated but these counts cannot be checked again. The hidden test called `createInvoice` with lines of 99 cents at 19%: the
+  tax must be 18 for one line and 54 for three.
+- Twelve runs, one example, one model, one day. It is a sign that the setup can work, not a measured effect.
+
+## What the report must not claim
+
+- That the kit makes agents faster, cheaper or better. Nobody measured it.
+- That we followed the practitioners' advice from the start. Much of it was public before the kit existed or soon after.
+  The kit's own review named the open question in July, and we acted in December. This may be the most useful lesson.
+- That launchpad proves the method. It is 11 days old, has one owner, and has no comparison.
+- That the new design was tested on an old project of another person. It was not.
+
+## Sources
+
+### Opened and read on 2026-12-23, at least in part
+
+The two abstracts were read on Hugging Face, because arxiv.org was blocked. The DOI links follow arXiv's pattern and were
+not opened.
+
+- Anthropic. (n.d.). *Extend Claude with skills*. Claude Code Docs. https://code.claude.com/docs/en/skills
+- Anthropic. (n.d.). *How Claude remembers your project*. Claude Code Docs. https://code.claude.com/docs/en/memory
+- Anthropic. (n.d.). *Create custom subagents*. Claude Code Docs. https://code.claude.com/docs/en/sub-agents
+- Gloaguen, T., Mündler, N., Müller, M., Raychev, V., & Vechev, M. (2026). *Evaluating AGENTS.md: Are repository-level
+  context files helpful for coding agents?* arXiv. https://doi.org/10.48550/arXiv.2602.11988 (only the abstract, first version)
+- Khatri, P. (2026). *Do context files help coding agents? A two-agent ablation study on real repositories*. arXiv.
+  https://doi.org/10.48550/arXiv.2607.27250 (only the abstract)
+
+### Not verified: known only from search results
+
+The network of the session blocked these pages. This is a list to check, not a reference list.
+
+- Cherny, post on X, 2 January 2026: https://x.com/bcherny/status/2007179861115511237
+- Cherny, post on X, 31 January 2026: https://x.com/bcherny/status/2017742741636321619
+- Cherny, talk at Startup School 2026, "We Cut 80% of Claude Code's Prompt", date unclear, probably July:
+  https://www.ycombinator.com/library/UN-boris-cherny-we-cut-80-of-claude-code-s-prompt
+- Cherny, statements about loops, June 2026. We found only second-hand reports:
+  https://tech.yahoo.com/ai/claude/articles/ai-world-getting-loopy-205311384.html
+- Osmani, "Stop Using /init for AGENTS.md", 23 February 2026: https://addyosmani.com/blog/agents-md/
+- Osmani, "Agent Harness Engineering", April 2026: https://addyosmani.com/blog/agent-harness-engineering/
+- Osmani, "The Intent Debt", 5 June 2026: https://addyosmani.com/blog/intent-debt/
+- Osmani, "Loop Engineering", 8 June 2026: https://addyosmani.com/blog/loop-engineering/
+- Report on Osmani's move to Anthropic:
+  https://runtimewire.com/article/addy-osmani-joins-anthropic-claude-code-developer-experience
+- Ghimire and Damian, "Does the Agent's Map Match the Territory?": https://arxiv.org/abs/2611.29916
+- "On the Impact of AGENTS.md Files on the Efficiency of AI Coding Agents": https://arxiv.org/abs/2601.20404

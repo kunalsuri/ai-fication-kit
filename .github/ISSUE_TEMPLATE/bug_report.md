@@ -1,27 +1,22 @@
 ---
-name: Bug report
-about: Create a report to help us improve the kit
-title: '[BUG] <Short description of the bug>'
+name: Problem report
+about: The starter or a tool did something wrong
+title: '[PROBLEM] <short description>'
 labels: bug
 assignees: ''
 
 ---
 
-**Describe the bug**
-A clear and concise description of what the bug is.
+**What happened?**
+What did the agent or the tool do?
 
-**To Reproduce**
-Steps to reproduce the behavior:
-1. Run command '...'
-2. See error
+**What did you expect?**
 
-**Expected behavior**
-A clear and concise description of what you expected to happen.
+**How can we repeat it?**
+The step of starter.md, or the command and its output. Remove private data.
 
-**Environment (please complete the following information):**
-- OS: [e.g. Windows, macOS, Ubuntu]
-- Node version: [e.g. 18.20.0, 20.9.0]
-- `ai-fication-kit` version: [e.g. 0.1.0]
-
-**Additional context**
-Add any other context about the problem here (e.g. terminal outputs, tracebacks).
+**Your setup**
+- Agent and model:
+- System (Windows, macOS, Linux):
+- Language and test tool of the project:
+- Version of starter.md (at the top of the file):

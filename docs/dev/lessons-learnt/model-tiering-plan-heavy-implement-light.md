@@ -18,7 +18,7 @@ both token waste and inconsistent code.
 While planning features for upcoming releases, the feature backlog was deliberately
 authored twice. A first draft was a plain idea list; it was then rewritten by the
 heavy model into an implementation-ready spec sheet —
-[ai/lab/ROADMAP.md](../../../ai/lab/ROADMAP.md) — designed so a lighter
+[ai/lab/ROADMAP.md](https://github.com/kunalsuri/ai-fication-kit/blob/eacf4ba/ai/lab/ROADMAP.md) — designed so a lighter
 model can implement each feature in a later, separate session without re-deriving
 project context.
 
