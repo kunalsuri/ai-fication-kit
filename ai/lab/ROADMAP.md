@@ -123,6 +123,7 @@ in `docs/CLI-REFERENCE.md` index · CHANGELOG entry written · roadmap row updat
 | C19 | MCP knowledge-base server — serve the `ai/` layer over protocol; Stability check as a tool call (W-035 R9) | P2 | M–L | C9 helpful (detection fixes feed its parsers) | `ai/lab/specs/SPEC_mcp-kb-server.md` | spec drafted |
 | C20 | YAML front-matter metadata on new `ai/lab/` artifacts (RAG-readiness: id, date, type, files, model, status) (W-035 R10) | P3 | S | — | — | idea |
 | C21 | Blast-radius auditing + verification-by-usage queue — audit only the rows the next unit of work touches (W-035 R11) | P2 | M | — (extends the A1 audit command) | — | idea |
+| C22 | Redesign to the launchpad standard: small core, gates, session memory (v0.4.0) | P1 | L | the owner's answers to Q1–Q5 | `ai/lab/specs/SPEC_launchpad-redesign.md` | spec drafted |
 
 Status values: `idea` → `spec drafted` → `in progress` → `shipped` (or `dropped`).
 
