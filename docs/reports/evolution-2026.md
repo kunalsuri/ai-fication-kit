@@ -1,0 +1,153 @@
+<!-- Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved. -->
+# How this kit changed after v0.3.0, and why
+
+Raw material for an experience report on AI-powered software development in 2026. It records what changed since v0.3.0
+(2026-07-06), the reason, and the evidence. An agent drafted it on 2026-12-23. The owner has not checked it yet.
+
+**How to read the marks**
+
+- **Measured:** counted in this repository or in local-ai-launchpad. The way to repeat it is given.
+- **Reported:** someone else says it. See "Sources" for how far we checked it.
+- **Opinion:** our judgement.
+
+## The story in short
+
+The kit began in June 2026 with one idea: give agents a map of the repository that a human has confirmed. By July it
+installed 95 files. In December we built another project, local-ai-launchpad, with agents and strict checks, and then
+looked at the kit again. The map was trusted, but most of it was not useful: an agent wrote it from the code, so another
+agent could find the same facts. The facts that matter are those that only people know. The checks were also weak: most
+rules were text, and agents went around the one check that failed.
+
+So v0.4 turns the kit around. Before, a program copied text, and text had to enforce the rules. Now an agent does the
+setup, and programs enforce the rules.
+
+## Timeline (measured, from Git)
+
+| Date | Event |
+| --- | --- |
+| 2026-06-25 | v0.1.0: first release |
+| 2026-07-03 | v0.2.0 |
+| 2026-07-06 | v0.3.0: loop commands, more CI, security checks |
+| 2026-07-11 | A review inside the project cites the study by Gloaguen et al. and names a live comparison as the most important next step. It was not done |
+| 2026-07-11 to 07-29 | Pull requests 56 to 71: slash commands become skills, better `status`, more tests |
+| 2026-08-30 | "Lite" mode without the `ai/` folder. Last change for almost four months |
+| 2026-12-12 to 12-23 | local-ai-launchpad is built with agents, a wiki, a push gate and independent reviews |
+| 2026-12-23 | The kit is examined again. This update starts |
+
+From v0.3.0 to commit `eacf4ba`: 110 files changed, 3,260 lines added, 790 removed (`git diff --shortstat v0.3.0 eacf4ba`).
+
+## What we found in the old kit
+
+| Finding | Kind | How to repeat it |
+| --- | --- | --- |
+| A full install adds 95 files | Measured | Run the v0.3.0 installer on `examples/legacy-calculator` |
+| Claude Code loads about 1,360 words of kit text at each start | Measured | `wc -w` on the installed `CLAUDE.md`, `AGENTS.md` and `.claude/rules/` |
+| In 12 commits an agent moved the audit commit and changed no map row. Some moves had a technical reason, such as a squash merge | Measured | `git log -p -- ai/guide/MODULE_MAP.md` up to `eacf4ba` |
+| All ten rows of the kit's own map have the same stability mark, so its most important column was never tested | Measured | `ai/guide/MODULE_MAP.md` at `eacf4ba` |
+| The installed guide tells agents to run `install.mjs`, which the user's project does not have | Measured | The installed `AGENTS.md` |
+| Every pull request was red, because one test had a fixed date and the map check failed when code was newer than the audit | Measured | CI of pull request 98 |
+| A confirmed map can still be useless: a human's "yes" adds trust, not information | Opinion | See the invoice example in the spec |
+
+## What changes in v0.4, and why
+
+The build adds the commit to each row when it is done.
+
+| Change | Why | Lesson or source | Commit |
+| --- | --- | --- | --- |
+| One starter file replaces the installer | Agents adapt to a project well; a program that copies text does not | Size findings above | |
+| The setup asks people for reasons, traps and forbidden areas | An agent cannot find these in the code | Osmani, February and June | |
+| Important facts become tests, and each test is seen to fail once | A rule with a program behind it holds; a text rule is sometimes broken | Launchpad experiment 05 | |
+| `AGENTS.md` and `.agents/` are the source of truth; `CLAUDE.md` only imports them | One home for each rule, for every tool | Claude Code documentation | |
+| `docs/dev/` replaces `ai/` | People and agents share one place | Launchpad layout | |
+| A push gate and a recorded test run | Agents cannot push code that no test run saw | Launchpad | |
+| Age is not a failure | A failing date taught agents to move the date | 12 commits above | |
+
+## What practitioners said in 2026, and what we did with it
+
+Status of each row: **read in search results only**. Open the source and check the wording before you quote it.
+
+| Who and when | What they said (our summary) | What it means for this kit |
+| --- | --- | --- |
+| Boris Cherny, 2 January | Give the agent a way to check its own work; he calls this probably the most important thing | We put more work into checks than into instructions |
+| Boris Cherny, 31 January | Tips from the Claude Code team: parallel worktrees, planning first, a short and edited `CLAUDE.md` | Short start page with a line limit |
+| Addy Osmani, 23 February | "Stop Using /init for AGENTS.md": delete each line that the agent can find by reading the code. Keep the traps | The kit did what this post warns about, four months after it was published |
+| Addy Osmani, April | "Agent Harness Engineering": each line in `AGENTS.md` should come from something that went wrong; hooks enforce what text only asks | Rules move from text into tests and hooks |
+| Addy Osmani, 5 June | "The Intent Debt": an agent cannot create the reasons; they must come from people | The questions in `starter.md` |
+| Boris Cherny, June | He writes loops that prompt the agent, instead of prompting it himself | One coordinator, several coding agents, criteria that a program ticks |
+| Addy Osmani, 8 June | "Loop Engineering", with the warning to stay the reviewer | The owner keeps the merge |
+| Boris Cherny, July | His team deleted over 80% of Claude Code's system prompt for a new model. He advises to delete instructions from time to time and add back only what is needed | A small start; parts are added when a real problem shows the need |
+
+Addy Osmani wrote these posts before he joined Anthropic. News reports date that move to September 2026.
+
+**The two messages belong together (opinion).** One says: write fewer instructions. The other says: build more checks. The
+old kit did the opposite on both points.
+
+## What research says
+
+- Gloaguen et al. (2026) tested context files on coding tasks. The first version of the abstract says that they tend to
+  reduce success and raise cost by over 20%. According to search results, a later version says that they do not improve
+  success in general, that files by developers did better than generated files, and that generated files helped a little when
+  all other documentation was removed.
+- Khatri (2026) found no measurable effect on correctness in 288 runs with two agents. The agents failed on skill, not on
+  missing knowledge. The study is small: 17 tasks from three Python repositories.
+- Ghimire and Damian (2026), from search results: about 2% of path claims in context files were real errors, but 18% of 184
+  dependency rules were already broken when they were written. Our old check looked only at paths.
+- A study of 124 pull requests, also from search results, found shorter run times with an `AGENTS.md`. The studies do not
+  agree on cost and speed.
+
+None of them tested a file that holds only facts from people, together with tests for these facts. That is our idea, and
+nobody has shown that it works.
+
+## How this update was made
+
+Filled in by the build, for each milestone.
+
+| Milestone | Who | Agent tokens | What the checks found | What failed |
+| --- | --- | --- | --- | --- |
+| Planning | One Opus session with the owner; one Haiku agent read web pages | Not counted | An error in our own briefing: 12 moves of the audit commit, not two | The first plan (pull request 103) |
+
+### Trial results
+
+Not run yet. See M6 in [the spec](../dev/specs/v0.4-starter-and-harness.md).
+
+## What the report must not claim
+
+- That the kit makes agents faster, cheaper or better. Nobody measured it.
+- That we followed the practitioners' advice from the start. Much of it was public before the kit existed or soon after.
+  The kit's own review named the open question in July, and we acted in December. This may be the most useful lesson.
+- That launchpad proves the method. It is 11 days old, has one owner, and has no comparison.
+- That the new design was tested on an old project of another person. It was not.
+
+## Sources
+
+### Opened and read on 2026-12-23, at least in part
+
+The two abstracts were read on Hugging Face, because arxiv.org was blocked. The DOI links follow arXiv's pattern and were
+not opened.
+
+- Anthropic. (n.d.). *Extend Claude with skills*. Claude Code Docs. https://code.claude.com/docs/en/skills
+- Anthropic. (n.d.). *How Claude remembers your project*. Claude Code Docs. https://code.claude.com/docs/en/memory
+- Anthropic. (n.d.). *Create custom subagents*. Claude Code Docs. https://code.claude.com/docs/en/sub-agents
+- Gloaguen, T., Mündler, N., Müller, M., Raychev, V., & Vechev, M. (2026). *Evaluating AGENTS.md: Are repository-level
+  context files helpful for coding agents?* arXiv. https://doi.org/10.48550/arXiv.2602.11988 (only the abstract, first version)
+- Khatri, P. (2026). *Do context files help coding agents? A two-agent ablation study on real repositories*. arXiv.
+  https://doi.org/10.48550/arXiv.2607.27250 (only the abstract)
+
+### Not verified: known only from search results
+
+The network of the session blocked these pages. This is a list to check, not a reference list.
+
+- Cherny, post on X, 2 January 2026: https://x.com/bcherny/status/2007179861115511237
+- Cherny, post on X, 31 January 2026: https://x.com/bcherny/status/2017742741636321619
+- Cherny, talk at Startup School 2026, "We Cut 80% of Claude Code's Prompt", date unclear, probably July:
+  https://www.ycombinator.com/library/UN-boris-cherny-we-cut-80-of-claude-code-s-prompt
+- Cherny, statements about loops, June 2026. We found only second-hand reports:
+  https://tech.yahoo.com/ai/claude/articles/ai-world-getting-loopy-205311384.html
+- Osmani, "Stop Using /init for AGENTS.md", 23 February 2026: https://addyosmani.com/blog/agents-md/
+- Osmani, "Agent Harness Engineering", April 2026: https://addyosmani.com/blog/agent-harness-engineering/
+- Osmani, "The Intent Debt", 5 June 2026: https://addyosmani.com/blog/intent-debt/
+- Osmani, "Loop Engineering", 8 June 2026: https://addyosmani.com/blog/loop-engineering/
+- Report on Osmani's move to Anthropic:
+  https://runtimewire.com/article/addy-osmani-joins-anthropic-claude-code-developer-experience
+- Ghimire and Damian, "Does the Agent's Map Match the Territory?": https://arxiv.org/abs/2611.29916
+- "On the Impact of AGENTS.md Files on the Efficiency of AI Coding Agents": https://arxiv.org/abs/2601.20404
