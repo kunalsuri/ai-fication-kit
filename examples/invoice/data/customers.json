@@ -1,0 +1,5 @@
+[
+  { "id": 1001, "name": "Bakery Sample", "city": "Exampletown" },
+  { "id": 1002, "name": "Garden Club Sample", "city": "Testford", "discount": 3 },
+  { "id": 1017, "name": "Workshop Sample", "city": "Demoville", "discount": 8 }
+]

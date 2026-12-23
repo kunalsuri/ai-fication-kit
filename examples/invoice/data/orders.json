@@ -1,0 +1,18 @@
+[
+  {
+    "number": "2025-0041",
+    "date": "2025-03-04",
+    "customer": 1002,
+    "coupon": "SPRING10",
+    "lines": [
+      { "text": "Seed packet", "quantity": 4, "price": 249, "tax": "reduced" },
+      { "text": "Hand shovel", "quantity": 1, "price": 1290 }
+    ]
+  },
+  {
+    "number": "2025-0040",
+    "date": "2025-03-02",
+    "customer": 1001,
+    "lines": [{ "text": "Paper bags", "quantity": 3, "price": 99 }]
+  }
+]
