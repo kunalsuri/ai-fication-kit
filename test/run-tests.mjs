@@ -2326,6 +2326,9 @@ console.log("\n— progress (ai/START-HERE.html) —");
 
   // refreshProgressPage populates real data over the bootstrap placeholder
   {
+    // Today, never a fixed date: status calls an audit older than 90 days NEEDS AUDIT.
+    const [y, mo, day] = new Date().toISOString().slice(0, 10).split("-");
+    const today = `${day}/${mo}/${y}`;
     const d = await makeBareFixture("progress-refresh", {
       "ai/START-HERE.html": bootstrapPage,
       "ai/repo-profile.json": "{}\n",
@@ -2333,7 +2336,7 @@ console.log("\n— progress (ai/START-HERE.html) —");
         "# map\n" +
         "| Directory | Responsibility | Entry point | Stability | Status |\n" +
         "|---|---|---|---|---|\n" +
-        "| `/` (root) | core | `app.ts` | ours | [verified] (01/07/2026) |\n",
+        "| `/` (root) | core | `app.ts` | ours | [verified] (" + today + ") |\n",
       "app.ts": "export {};\n",
     });
     await refreshProgressPage(d);
