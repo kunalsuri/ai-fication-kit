@@ -3,7 +3,7 @@
 
 One row for each open problem or idea. Forms and rules: [README.md](README.md#forms). Closed rows stay in Git.
 
-Next unused ID is B-09. Advance it when you add a row.
+Next unused ID is B-10. Advance it when you add a row.
 
 | ID | Status | Area | What | Where | Found by | Ref |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -14,4 +14,5 @@ Next unused ID is B-09. Advance it when you add a row.
 | B-05 | open | docs | Which tools besides Claude Code read `.agents/skills/` without help is not checked | `.agents/README.md` | agent, planning | |
 | B-06 | open | evidence | Most sources for the 2026 statements are known only from search results. Open each one before a report quotes it | `docs/reports/evolution-2026.md` heading "Not verified" | agent, planning | |
 | B-07 | open | docs | The abstract, version and date for citation still describe v0.3.0. Change them with the release | `CITATION.cff`, `.zenodo.json` | agent, build | D-01 |
-| B-08 | open | ci | Whether `main` is protected on GitHub (pull request, green checks, no force push) is not checked. Without it the gates are only advice | `.agents/reference/ci.md` | agent, build | |
+| B-08 | open | ci | `main` is not protected on GitHub (checked on 2026-12-23): no required pull request, no required checks. Without it the gates are only advice. Only the owner can change this | `.agents/reference/ci.md` | agent, build | |
+| B-09 | open | ci | GitHub switched off the CodeQL and Scorecard workflows because of inactivity. The owner can switch them on again under Actions | `.github/workflows/codeql.yml`, `.github/workflows/scorecard.yml` | agent, build | |

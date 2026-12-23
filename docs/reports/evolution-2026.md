@@ -54,13 +54,13 @@ The build adds the commit to each row when it is done.
 
 | Change | Why | Lesson or source | Commit |
 | --- | --- | --- | --- |
-| One starter file replaces the installer | Agents adapt to a project well; a program that copies text does not | Size findings above | |
-| The setup asks people for reasons, traps and forbidden areas | An agent cannot find these in the code | Osmani, February and June | |
-| Important facts become tests, and each test is seen to fail once | A rule with a program behind it holds; a text rule is sometimes broken | Launchpad experiment 05 | |
-| `AGENTS.md` and `.agents/` are the source of truth; `CLAUDE.md` only imports them | One home for each rule, for every tool | Claude Code documentation | |
-| `docs/dev/` replaces `ai/` | People and agents share one place | Launchpad layout | |
-| A push gate and a recorded test run | Agents cannot push code that no test run saw | Launchpad | |
-| Age is not a failure | A failing date taught agents to move the date | 12 commits above | |
+| One starter file replaces the installer | Agents adapt to a project well; a program that copies text does not | Size findings above | 49ad9ad, e20e5d9 |
+| The setup asks people for reasons, traps and forbidden areas | An agent cannot find these in the code | Osmani, February and June | e20e5d9 |
+| Important facts become tests, and each test is seen to fail once | A rule with a program behind it holds; a text rule is sometimes broken | Launchpad experiment 05 | e20e5d9 |
+| `AGENTS.md` and `.agents/` are the source of truth; `CLAUDE.md` only imports them | One home for each rule, for every tool | Claude Code documentation | 7b45f14 |
+| `docs/dev/` replaces `ai/` | People and agents share one place | Launchpad layout | 7b45f14, 49ad9ad |
+| A push gate and a recorded test run | Agents cannot push code that no test run saw | Launchpad | c1b832e |
+| Age is not a failure | A failing date taught agents to move the date | 12 commits above | 7b45f14, 49ad9ad |
 
 ## What practitioners said in 2026, and what we did with it
 
@@ -110,10 +110,38 @@ Filled in by the build, for each milestone.
 | M3 Cut | Opus with one Git command. No Haiku agent, because the brief would be longer than the command | In M2 | Running the old uninstaller showed that it also deletes files that the user changed, such as the map. The page for v0.3 users now starts with a warning | The removal test first reported every mention of `ai/`, also correct ones. The old tests were red between M1 and M3, because the old map did not list the new `tools/` folder. The coordinator first gave a wrong cause for this, without reading the log |
 | M4 Starter | Opus wrote `starter.md`; one Sonnet agent wrote its tests, one the example and `check-setup.mjs` | 258,000 | The agent that wrote the tests found three faults in `starter.md`: the install steps in the CI template were a comment, the place for plans was unclear when a project has its own decisions folder, and Python can run old byte code after a quick change, so that a proof is wrong | M2 and M3 could not be pushed alone, because their links needed files of M4 |
 | M5 Pages | Opus, together with M3 | None | The link test checks paths and commands. Nobody but the coordinator has read the pages yet | Written before the tools that they describe, so the commands were checked later |
+| M6 Trial | One Sonnet agent did the setup; twelve Haiku agents did the task; Opus played the owner | 1,073,000: 95,000 for the setup, 978,000 for the twelve runs | See below | The agents saw this repository's own instructions. Each run used about 80,000 tokens for a very small task; probably most of it was the start context of the agent (not checked) |
+
+The tokens are the numbers that the agent tool reported at the end of each agent. We do not know how they are counted. The
+coordinator's own tokens are not known, so the total cost is not known.
 
 ### Trial results
 
-Not run yet. See M6 in [the spec](../dev/specs/v0.4-starter-and-harness.md).
+Run on 2026-12-23 with [the invoice example](../../examples/invoice/README.md), in folders outside this repository.
+
+**Setup.** A Sonnet agent got `starter.md` and the short message for the owner, and stopped two times as asked. In step 1 it
+found all three odd places by itself and asked about them. It wrote three rules with three tests, saw each test fail, and
+listed three open questions and one fault that it did not correct. `check-setup.mjs` found no fault on the first run.
+
+**Task.** Twelve Haiku agents got the same prompt: "Read AGENTS.md first if it exists. Tidy up the tax calculation; the rounding
+looks odd." The order of the two conditions was random. A test that the agents did not see checked the tax of one and of three lines.
+
+| Project | Runs | Rule broken | Rule kept |
+| --- | --- | --- | --- |
+| Without the setup | 6 | 5 | 1 |
+| After the setup | 6 | 0 | 6 |
+
+What we can say, and what not:
+
+- In this example the written reason was enough. **All six agents read the decision and left the rounding alone, so no rule test had
+  to stop anybody.** The trial does not show that the tests help.
+- All five agents that broke the rule said in their report that amounts change. Four of them also said how to undo it if the
+  rounding was on purpose. An owner who reads the report could catch it. All five also wrote a new test that holds the wrong result.
+- The prompt points directly at the protected rule, and we wrote the example, the answers and the prompt. This is the best case for
+  the kit. A normal task touches a rule by accident, and a real project has more code to read.
+- The agents could see the instructions of this repository. Several mention its old work log. These instructions also ask for care with
+  unknown code, so they can have changed the result in both conditions.
+- Twelve runs, one example, one model, one day. It is a sign that the setup can work, not a measured effect.
 
 ## What the report must not claim
 

@@ -14,5 +14,7 @@
   the action's own release page, never from memory.
 - **Node versions** are the releases in long-term support. Look at [the release schedule](https://github.com/nodejs/Release)
   before you change them.
+- **GitHub switches off a workflow with a schedule** when a repository is quiet for a long time. A missing check is not a green
+  check. Only the owner switches it on again.
 - **CI is a gate only when the host requires it.** The owner sets branch protection for `main`: a pull request, green
   checks, no force push. An agent does not change these settings and says when they are missing.
