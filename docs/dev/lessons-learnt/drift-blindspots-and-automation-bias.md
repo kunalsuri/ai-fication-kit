@@ -33,5 +33,5 @@ As an AI agent, relying purely on the green/successful output of CLI tools can l
 
 To prevent these blindspots from leading to stale documentation:
 
-1. Updated [.claude/commands/check-drift.md](../../.claude/commands/check-drift.md) and its source template [templates/claude/commands/check-drift.md](../../templates/claude/commands/check-drift.md) to explicitly direct agents to run `git status`.
+1. Updated [.claude/commands/check-drift.md](https://github.com/kunalsuri/ai-fication-kit/blob/v0.3.0/.claude/commands/check-drift.md) and its source template [templates/claude/commands/check-drift.md](https://github.com/kunalsuri/ai-fication-kit/blob/v0.3.0/templates/claude/commands/check-drift.md) to explicitly direct agents to run `git status`.
 2. Instructed agents to cross-reference untracked/modified files in `git status` with `MODULE_MAP.md` and `FEATURE_MAP.md` to ensure any new scripts, workflows, or commands are properly mapped.

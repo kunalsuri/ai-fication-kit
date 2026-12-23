@@ -8,10 +8,10 @@
  *
  * For a push, the checkout must be clean and tested. If it is not tested, the gate runs `tools/run.mjs --quiet`.
  * Each pushed source must have the tested tree. Deleting a branch needs no test.
- * When the gate is not sure, it blocks. A heredoc body can count as commands.
+ * When the gate is not sure, it blocks. The body of a heredoc is text, but not when the same line starts a shell.
  *
  * Limits:
- * - `bash -c "git push"`, `"$(git push)"`, Git aliases and scripts pass the gate.
+ * - `bash -c "git push"`, `"$(git push)"` (also in a heredoc), Git aliases and scripts pass the gate.
  * - The gate does not read Git push settings, such as push.default=matching or remote.<name>.push.
  * - Only Git commands count as a change before a push. Other commands that write files pass.
  * - A hook that times out blocks only with "onFailure": "block" in .claude/settings.json. Old versions of Claude Code
@@ -30,7 +30,26 @@ const CHANGES = new Set(['commit', 'merge', 'checkout', 'switch', 'reset', 'reba
 // Words that can stand before the program name.
 const LEADERS = new Set(['{', '!', 'if', 'then', 'elif', 'else', 'while', 'until', 'do', 'time', 'command', 'exec',
   'env', 'nohup', 'timeout']);
+const SHELL = /^(.*[\\/])?(ba|z|da|k|fi)?sh(\.exe)?$/i;
 const ASSIGNMENT = /^[A-Za-z_]\w*\+?=/;
+
+/**
+ * The position of the last character of the heredoc bodies that start after `at`, or null when an end is missing.
+ * Each mark is { word, tabs }: the closing word, and whether tabs can stand before it.
+ */
+function skipBodies(line, at, marks) {
+  let next = at + 1;
+  for (const { word, tabs } of marks) {
+    for (let closed = false; !closed;) {
+      if (next >= line.length) return null;
+      const end = line.indexOf('\n', next) < 0 ? line.length : line.indexOf('\n', next);
+      const text = line.slice(next, end).replace(/\r$/, '');
+      closed = (tabs ? text.replace(/^\t+/, '') : text) === word;
+      next = end + 1;
+    }
+  }
+  return next - 1;
+}
 
 /** Split a shell line into commands, each a list of words. Returns null when a quote stays open. */
 export function commands(line) {
@@ -38,12 +57,17 @@ export function commands(line) {
   let words = [];
   let word = null; // null: no word is open
   let redirect = false; // the next word is the target of a redirection
+  let heredoc = null; // the next word closes a heredoc
+  let marks = []; // the heredocs whose bodies start on the next line
+  let first = 0; // the first command of the current line
   const add = (text) => { word = (word ?? '') + text; };
   const endWord = () => {
     if (word === null) return;
-    if (!redirect) words.push(word);
+    if (heredoc) marks.push({ word, tabs: heredoc === '<<-' });
+    else if (!redirect) words.push(word);
     word = null;
     redirect = false;
+    heredoc = null;
   };
   const endCommand = () => {
     endWord();
@@ -77,9 +101,23 @@ export function commands(line) {
     } else if (c === '<' || c === '>' || (c === '&' && line[i + 1] === '>')) {
       if (word !== null && /^\d+$/.test(word)) word = null; // the number in 2>file
       endWord();
+      const start = i;
       while ('<>&|-'.includes(line[i + 1] || ' ')) i++;
+      const sign = line.slice(start, i + 1);
+      const sum = line.lastIndexOf('((', start) > line.lastIndexOf('))', start); // 1<<2 inside $(( ))
+      if (!sum && (sign === '<<' || sign === '<<-')) heredoc = sign;
       redirect = true;
-    } else if (';&|()`\n'.includes(c)) endCommand();
+    } else if (';&|()`\n'.includes(c)) {
+      endCommand();
+      if (c !== '\n') continue;
+      const shell = list.slice(first).some((command) => command.some((text) => SHELL.test(text)));
+      if (marks.length && !shell) {
+        // Without the closing word, read the text as commands.
+        i = skipBodies(line, i, marks) ?? i;
+      }
+      marks = [];
+      first = list.length;
+    }
     else if (' \t\r'.includes(c)) endWord();
     else add(c);
   }

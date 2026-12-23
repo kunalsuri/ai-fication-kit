@@ -65,7 +65,7 @@ test('every way to write a push is seen as a push', (t) => {
     'A=1 B="x y" git push', 'true && git push', 'false || git push', 'true; git push', 'true | git push',
     'true & git push',
     'true\ngit push', '(git push)', 'echo $(git push)', 'g"it" pu\\sh', 'if true; then git push; fi', 'git \\\n push',
-    'timeout 60 git push', 'cat <<EOF\ngit push\nEOF'];
+    'timeout 60 git push', 'sh <<EOF\ngit push\nEOF'];
   for (const line of lines) assert.equal(p.hook(line).code, 2, line);
 });
 
@@ -173,5 +173,19 @@ test('a missing run.mjs blocks a push and no other command', (t) => {
 test('a run.mjs that throws or ends the process blocks the push', (t) => {
   for (const run of ['throw new Error("broken");', 'process.exit(0);', 'await new Promise(() => {});', 'syntax (']) {
     assert.equal(setup(t, { run }).hook('git push').code, 2, run);
+  }
+});
+
+test('the body of a heredoc is text, and the commands around it still count', (t) => {
+  const p = setup(t, { result: 'fail' });
+  const body = "Don't run git push here\ngit push\n";
+  for (const line of [`cat > a.md <<'EOF'\n${body}EOF\nls`, `cat <<-"E O" > a.md && ls\n${body}\tE O\n`,
+    `cat <<A <<\\B\n${body}A\n${body}B\n`]) {
+    assert.equal(p.hook(line).code, 0, line);
+  }
+  for (const line of [`cat <<EOF\ntext\nEOF\ngit push`, `cat <<EOF && git push\n${body}EOF\n`,
+    `bash <<EOF\ngit push\nEOF\n`, `cat <<EOF | /bin/sh\ngit push\nEOF\n`, 'cat <<EOF\ngit push\n',
+    `cat <<< "x"\ngit push`, `echo $((1<<2))\ngit push\n2`]) {
+    assert.equal(p.hook(line).code, 2, line);
   }
 });

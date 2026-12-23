@@ -12,7 +12,7 @@ This document records the product-management thinking that seeds the kit's featu
 roadmap — the personas the kit is built for, and the journey-simulation evidence
 that produced the wave-3 (C-series) features. It was extracted from the wave-3
 plan when the roadmap was consolidated into
-[`ai/lab/ROADMAP.md`](../../../ai/lab/ROADMAP.md); the *what to build* lives there
+[`ai/lab/ROADMAP.md`](https://github.com/kunalsuri/ai-fication-kit/blob/eacf4ba/ai/lab/ROADMAP.md); the *what to build* lives there
 (as Planned entries), the *why these, for whom* lives here. It follows the
 model-tiering pattern in
 [model-tiering-plan-heavy-implement-light.md](./model-tiering-plan-heavy-implement-light.md):
@@ -62,7 +62,7 @@ planning commit) on fixture repos — not hypothesized. Reproduction steps are e
 ## 3 · How this feeds the roadmap
 
 Each `Feeds feature` ID above is a Planned entry in
-[`ai/lab/ROADMAP.md`](../../../ai/lab/ROADMAP.md). The pattern to keep: a feature
+[`ai/lab/ROADMAP.md`](https://github.com/kunalsuri/ai-fication-kit/blob/eacf4ba/ai/lab/ROADMAP.md). The pattern to keep: a feature
 earns its place on the roadmap only when a reproduced journey (not a hypothesis)
 shows a real persona losing trust or time. When a new planning wave opens, run the
 journeys first, record the evidence here, then write the Planned specs.

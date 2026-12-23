@@ -1,0 +1,8 @@
+<!-- Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved. -->
+# Log
+
+One line for each event, newest last. The form is in [README.md](README.md#forms). Never edit an old line. Events before
+2026-12-23 are in the old work log at tag `v0.3.0` and in Git.
+
+- [2026-12-23] decide | The owner approved [the v0.4 plan](specs/v0.4-starter-and-harness.md): one starter file and a test harness.
+- [2026-12-23] repair | A test fixture with a fixed date had expired and made each pull request red. It uses today's date now.

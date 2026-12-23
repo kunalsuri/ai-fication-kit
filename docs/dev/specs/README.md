@@ -13,8 +13,8 @@ Status: draft
 What a user can do afterwards, with one example. Then what is not included.
 
 ## Acceptance criteria
-- [ ] When X happens, the tool does Y (test: name.test.mjs)
-- [ ] When Z is missing, the tool stops and says so (test: name.test.mjs)
+- [ ] When X happens, the tool does Y (test: <name>.test.mjs)
+- [ ] When Z is missing, the tool stops and says so (test: <name>.test.mjs)
 - [ ] The page is easy to understand (owner reads)
 
 ## Choices
