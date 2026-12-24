@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved. -->
 # AGENTS.md: start here
 
-ai-fication-kit helps the owner of an existing project to give more work to coding agents. The product is one file,
+ai-fication-kit helps the owner of a project to give more work to coding agents. The product is one file,
 [starter.md](starter.md). An agent reads it, asks the owner for the facts that only people know, writes them down, turns
 the important ones into tests, and proves that the tests can fail. The rest of this repository checks that file.
 

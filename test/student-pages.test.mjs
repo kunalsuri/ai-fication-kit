@@ -6,11 +6,11 @@
  *
  * Usage: node tools/run.mjs -k student-pages.test.mjs
  * Exit codes: those of the test runner.
- * Limits: the checks read structure, order and a few key words. They do not run an agent, so the change that an agent
+ * Limits: the commands of the student page run only where Bash is the usual shell, so not on Windows. The checks read structure, order and a few key words. They do not run an agent, so the change that an agent
  * makes in the exercise is made here by hand.
  */
 import assert from 'node:assert/strict';
-import { cpSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { exec, project, ROOT } from './helpers/repo.mjs';
@@ -131,4 +131,47 @@ test('the invoice example prints the numbers that the exercise names, and its te
   assert.match(tests.out, /^# pass [1-9]/m);
   const body = exercise(guide() ?? '');
   assert.deepEqual([before, after].filter((number) => !body.includes(number)), [], `${GUIDE} does not name these`);
+});
+
+/** Run the commands of the exercise, as a person with a new Git types them. The clone is a copy of this project. */
+function runExercise(t, text) {
+  const { dir } = project(t, { git: false });
+  const work = join(dir, 'work');
+  const kit = join(work, 'ai-fication-kit', 'examples');
+  mkdirSync(kit, { recursive: true });
+  cpSync(join(ROOT, 'examples', 'invoice'), join(kit, 'invoice'), { recursive: true });
+  const typed = blocks(exercise(text)).filter((block) => block.lang === 'bash').map((block) => block.body).join('');
+  const clone = 'git clone https://github.com/kunalsuri/ai-fication-kit.git\n';
+  assert.ok(typed.startsWith(clone), 'the first command is not the clone');
+  const script = `set -e\n${typed.slice(clone.length)}\ncd ..\nif find . -name owner-answers.md | grep .; then exit 3; fi\n`
+    + 'git -C round-1 log --oneline\ngit -C round-2 log --oneline\n';
+  return exec('bash', ['-c', script], { cwd: work, env: {
+    HOME: dir, XDG_CONFIG_HOME: dir, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: join(dir, 'none'),
+    GIT_AUTHOR_NAME: undefined, GIT_AUTHOR_EMAIL: undefined, GIT_COMMITTER_NAME: undefined, GIT_COMMITTER_EMAIL: undefined,
+    EMAIL: undefined, GIT_CONFIG_COUNT: '1', GIT_CONFIG_KEY_0: 'user.useConfigOnly', GIT_CONFIG_VALUE_0: 'true' } });
+}
+
+const needsBash = { skip: process.platform === 'win32' && 'the commands are written for Bash' };
+
+test('the commands of the exercise work with a new Git, and the answers are not near the agent', needsBash, (t) => {
+  const text = guide();
+  const done = runExercise(t, text);
+  assert.equal(done.code, 0, done.out + done.err);
+  assert.match(done.out, /^Tax +2,82$/m);
+  assert.notEqual(runExercise(t, bad(text, /^git config user\.email.*\n/m, '')).code, 0, 'no email address');
+  assert.notEqual(runExercise(t, bad(text, /^rm .*owner-answers\.md\n/m, '')).code, 0, 'the answers stay');
+  assert.notEqual(runExercise(t, bad(text, 'cd ../round-2', 'cd round-2')).code, 0, 'a wrong folder');
+});
+
+/** The numbers that README takes from the simulation and that are not in the report. */
+function numberFaults(readme, report) {
+  const body = parts(readme, '##').find(([title]) => /not proven/i.test(title))?.[1] ?? '';
+  const numbers = flat(body).match(/\d+ of \d+|\d+\.\d+ times/g) ?? [];
+  return numbers.length ? numbers.filter((number) => !flat(report).includes(number)) : ['no numbers'];
+}
+
+test('the numbers of the simulation in README are in the report', () => {
+  const [readme, report] = [read('README.md'), read('docs/reports/simulation-2026.md')];
+  assert.deepEqual(numberFaults(readme, report), []);
+  assert.deepEqual(numberFaults(bad(readme, '15 of 16', '3 of 16'), report), ['3 of 16']);
 });

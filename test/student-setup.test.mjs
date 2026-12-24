@@ -53,8 +53,13 @@ function planFaults(text) {
   ];
 }
 
-const noGitFaults = (text) => order(step(text, 1), [/no Git\b/i, /one sentence/i, /offer to start it/i,
-  /only after the owner says yes/i, /passwords/i, /large files/i, /first commit/i]);
+/** Look in step 1, ask in step 2, and start Git in step 4: nothing changes before the owner approves the plan. */
+const noGitFaults = (text) => [
+  ...order(step(text, 1), [/no Git\b/i, /passwords/i, /large files/i, /Change nothing yet/i]),
+  ...order(step(text, 2), [/no Git\b/i, /one sentence/i, /offer to start it/i, /what must stay out/i, /says no, stop/i]),
+  ...order(step(text, 4), [/no Git\b/i, /only after the owner says yes/i, /\.gitignore/, /first commit/i, /agent-setup/]),
+  ...(/first commit|git init/i.test(flat(step(text, 1))) ? ['step 1 changes something'] : []),
+];
 
 function emptyFaults(text) {
   const empty = part(agentPart(text), '###', 'An empty project');
@@ -65,6 +70,9 @@ function emptyFaults(text) {
     ['more than the result', empty, /Build only this result/i],
     ['the test never fails', empty, /see it fail/i],
     ['no proof line', empty, /`Proof:`/],
+    ['the four questions are asked too', empty, /in place of the four/i],
+    ['no place for the rules', empty, /never do are rules: each gets an entry and a test/i],
+    ['no place for the permission', empty, /permission go in the stop list/i],
     ['step 1 does not name the part', step(text, 1), /An empty project/i],
   ]);
 }
@@ -96,7 +104,18 @@ test('the plan of step 3 starts with a table of what is there and what is missin
   ]);
 });
 
-test('without Git, step 1 explains it, asks first and looks for passwords and large files', () => {
+/** Without the web an agent left the CI file out. Git can read the versions, and the file is never left out. */
+const ciFaults = (text) => missing([
+  ['no way to find a version', part(part(text, '##', 'Templates'), '###', '`.github/workflows/check.yml`'), /git ls-remote --tags/],
+  ['the file can be left out', part(part(text, '##', 'Templates'), '###', '`.github/workflows/check.yml`'), /Never leave this file out/],
+]);
+
+test('the agent can find the versions for the CI file without a web page', () => {
+  assert.deepEqual(ciFaults(STARTER), []);
+  failsOn(ciFaults, [[/git\s+ls-remote/g, 'git'], [/Never\s+leave\s+this\s+file\s+out/g, 'You can leave it out']]);
+});
+
+test('without Git, the agent looks, explains and asks, and starts Git only after the approved plan', () => {
   assert.deepEqual(noGitFaults(STARTER), []);
   failsOn(noGitFaults, [
     [/no\s+Git\b/gi, 'Git'],
@@ -106,6 +125,9 @@ test('without Git, step 1 explains it, asks first and looks for passwords and la
     [/passwords/gi, 'words'],
     [/large\s+files/gi, 'files'],
     [/first\s+commit/gi, 'commit'],
+    [/Change\s+nothing\s+yet/gi, 'Make the first commit'],
+    [/what\s+must\s+stay\s+out/gi, 'and commit them'],
+    [/says\s+no,\s+stop/gi, 'says no, go on'],
   ]);
 });
 
@@ -117,6 +139,9 @@ test('an empty project gets one useful result with a test that can fail', () => 
     [/one\s+example/gi, 'examples'],
     [/Build\s+only\s+this\s+result/gi, 'Build it all'],
     [/see\s+it\s+fail/gi, 'see it pass'],
+    [/in\s+place\s+of\s+the\s+four/gi, 'after the four'],
+    [/each\s+gets\s+an\s+entry\s+and\s+a\s+test/gi, 'are text'],
+    [/permission\s+go\s+in\s+the\s+stop\s+list/gi, 'permission go nowhere'],
     [/`Proof:`/g, 'proof'],
     [/An\s+empty\s+project(?![\s\S]*### Step 2\.)/g, 'A new project'],
     [/### Step 1\.[\s\S]*?(?=\n### )/, (body) => body.replace(/An\s+empty\s+project/gi, 'a new project')],

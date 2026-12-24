@@ -75,11 +75,11 @@ reason.
 
 ## What we know, and what is not proven
 
-We tested the kit in [a simulation](docs/reports/simulation-2026.md) with Claude models, on two small projects of other people. The tasks
+An agent tested an earlier text of version 0.4 in [a simulation](docs/reports/simulation-2026.md) with Claude models, on two small projects of other people. The tasks
 were chosen because an agent often gets them wrong.
 
 - **The owner's answers helped.** In single tasks, agents broke a hidden rule in 15 of 16 runs when an agent had written the start page
-  alone, and in 0 of 16 runs with the kit.
+  alone, and in 0 of 16 runs with the kit. Almost all of these runs are the same two tasks.
 - **The other parts showed no extra benefit there.** The same answers in a simple start page worked as well. No rule test caught a mistake.
 - **It costs more.** In rows of eight tasks, the work with the kit cost 1.7 times as much and took 2.2 times as long.
 - **Not tested:** large projects, other models, real students, and a comparison for new projects.

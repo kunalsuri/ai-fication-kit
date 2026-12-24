@@ -87,20 +87,14 @@ Find out and note:
 
 If there are other uncommitted changes, tell the owner and wait.
 
-If there is no Git repository, say in one sentence what Git is for: it keeps each saved state of the project, so that you can
-undo a mistake. Then offer to start it. Do it only after the owner says yes:
-
-1. If the program `git` is missing, give the owner the official page, https://git-scm.com, and wait.
-2. Look for passwords, keys, personal data and large files (more than 10 MB). Show what you found. Put these files, and folders
-   that a tool can make again, into `.gitignore`. A password inside a source file must go out of the file first: ask the owner.
-3. If Git does not know a name and an email address, ask the owner. Set them for this project only.
-4. Make the first commit without this file. In an empty folder, wait with it until step 4.
+If there is no Git repository, look for passwords, keys, personal data and large files (more than 10 MB), and note them. Change
+nothing yet.
 
 If the existing tests fail, tell the owner: a check that is already red cannot show that a new change is wrong.
 
 ### Step 2. Ask
 
-Ask the owner in one message. These four questions are always in it, because no code can answer them. Put your places
+Ask the owner in one message. If there is code, these four questions are always in it, because no code can answer them. Put your places
 from step 1 under the question where they belong, so that the owner has something concrete to answer.
 
 1. **What looks wrong here, but is right?** For example: "`lineTax` in `billing.js` always rounds down. Is that on
@@ -117,6 +111,11 @@ the answer.
 
 "I do not know" is a good answer. Write it down as an open question and do not fill the gap yourself. If the owner cannot answer
 any of the first three questions, ask for one result that must not change. Then you have one rule that a test can protect.
+
+If there is no Git repository, say in one sentence what Git is for: it keeps each saved state of the project, so that you can undo a
+mistake. Offer to start it in step 4. Show the passwords, personal data and large files that you found, and ask what must stay out
+of Git. If Git does not know a name and an email address, ask for them. If the program `git` is missing, give the owner the official
+page, https://git-scm.com, and wait. If the owner says no, stop: without Git nobody can undo your work.
 
 ### Step 3. Show the plan and stop
 
@@ -142,6 +141,10 @@ Say how to answer: "Approved", or what to change.
 **Stop here. Continue only after the owner approves.**
 
 ### Step 4. Create the files
+
+**If there is no Git repository,** start it now, only after the owner says yes. Put the files that must stay out, and folders that a
+tool can make again, into `.gitignore`. A password in a source file goes out of the file first, as the owner said. Set the name and
+the email address for this project only. Then make the first commit, without this file.
 
 Work on a new branch named `agent-setup`.
 
@@ -237,9 +240,10 @@ Use this together with the steps when the folder has no source code.
   - What needs your permission first?
   - Which language do you want? If the owner has no wish, propose one that is on this computer, and say why.
 - **In step 3,** the plan also names the files of the program. Keep it to one source file if you can.
-- **In step 4,** first make a commit on the default branch with a short README: what the project is for. Then work on the
-  branch. Build only this result, nothing for later. Write its test from the owner's example, see it fail, and then write the code.
-- **In step 5,** the example is the first rule in the decisions, with a `Proof:` line that breaks the code you wrote.
+- **In step 4,** if there is no commit yet, make the first one on the default branch with a short README: what the project is
+  for. Then work on the branch. Build only this result, nothing for later. Write its test from the owner's example, see it fail, and then write the code.
+- **In step 5,** the numbers of the questions do not fit. The first result and what the program must never do are rules: each gets an
+  entry and a test, with a `Proof:` line that breaks the code you wrote. The answers about permission go in the stop list.
 
 ## Templates
 
@@ -403,7 +407,11 @@ if __name__ == "__main__":
 ### `.github/workflows/check.yml`
 
 This is for GitHub Actions. For another host, write the same thing in its form. If the project already has CI that runs the
-check command, change nothing. Take version numbers from the official page of each action, never from memory.
+check command, change nothing. Never leave this file out, also if there is no remote yet.
+
+Do not take version numbers from memory. Git can read them without a web page. Take the highest number, for example `v7`:
+`git ls-remote --tags https://github.com/actions/checkout`. If that is not possible either, write the file with the newest number that
+you know, and say in the report that the owner must check it.
 
 ```yaml
 name: check
@@ -437,7 +445,7 @@ Add a part when a real problem calls for it, not on the first day:
 
 ## What is not proven
 
-One experiment tested version 0.4: Claude models only, two small projects, and tasks that were chosen because an agent often gets
+One experiment tested an earlier text of version 0.4: Claude models only, two small projects, and tasks that were chosen because an agent often gets
 them wrong. With the owner's answers, agents broke none of the hidden rules. With a start page that an agent wrote alone, they
 broke them almost each time. But the same answers, pasted into a simple start page, worked as well in single tasks, and no rule
 test caught a mistake. The setup made the work slower and more expensive. The way for an empty project is new and has only

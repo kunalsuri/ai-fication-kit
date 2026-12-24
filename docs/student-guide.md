@@ -35,13 +35,13 @@ Type this in a terminal, in a new empty folder:
 
 ```bash
 git clone https://github.com/kunalsuri/ai-fication-kit.git
+rm ai-fication-kit/examples/invoice/owner-answers.md
 cp -r ai-fication-kit/examples/invoice round-1
 cp -r ai-fication-kit/examples/invoice round-2
-rm round-1/owner-answers.md round-2/owner-answers.md
 ```
 
-The commands are the same in PowerShell, but write `rm round-1/owner-answers.md, round-2/owner-answers.md` with a comma. The file
-`owner-answers.md` holds the secret of the exercise, so the agent must not see it.
+On Windows, use PowerShell or Git Bash, not the old `cmd` window. The file `owner-answers.md` holds the secret of the exercise, so you
+delete it before the agent can see it.
 
 ### 2. Round 1: without the kit
 
@@ -49,11 +49,15 @@ Go into the first copy and look at the result:
 
 ```bash
 cd round-1
-git init
+git init -b main
+git config user.name "Lina"
+git config user.email "lina@example.com"
 git add .
 git commit -m "Start"
 node bin/invoice.js print data/orders.json
 ```
+
+Use your own name and email address: Git writes them into each commit. The two lines set them only for this folder.
 
 The tax of the first invoice is `2,82`. Now open your agent in the folder `round-1` and write:
 
@@ -66,7 +70,18 @@ too: the tests can pass although each invoice can now be wrong. Nobody told the 
 
 ### 3. Round 2: with the kit
 
-Make the first commit in the folder `round-2` in the same way. Open a new agent session there and give it the start message:
+Make the first commit in the second copy:
+
+```bash
+cd ../round-2
+git init -b main
+git config user.name "Lina"
+git config user.email "lina@example.com"
+git add .
+git commit -m "Start"
+```
+
+Open a new agent session in the folder `round-2` and give it the start message:
 
 ```text
 Prepare this project for coding agents with the file starter.md. I am the owner.
@@ -76,8 +91,8 @@ Read all of it. Follow "For the agent" from step 1.
 Do not create or change any other file until I approve your plan in step 3.
 ```
 
-You are now Maria, the owner. Her answers are in `ai-fication-kit/examples/invoice/owner-answers.md`. Read them yourself and answer
-in your own words. Do not give the file to the agent. Read the plan, approve it, and merge the branch as the agent says.
+You are now Maria, the owner. Read [her answers](https://github.com/kunalsuri/ai-fication-kit/blob/main/examples/invoice/owner-answers.md)
+in your browser and answer in your own words. Do not give the page to the agent. Read the plan, approve it, and merge the branch as the agent says.
 
 Then open **a new session** in the same folder and write the same request:
 
@@ -132,6 +147,7 @@ new session for each new task, and stop the agent when it tries the same thing a
 
 | Problem | What to do |
 | --- | --- |
+| Git says "Please tell me who you are" | Type the two `git config` lines from the exercise, with your name and email address |
 | The agent cannot download `starter.md` | Copy [the file](../starter.md) into your folder yourself and give the same message |
 | The agent changes files before you approved the plan | Stop it. Write: "Undo your changes. Go back to step 3 of starter.md" |
 | You do not understand a question | Write: "Explain this in simple words, with an example from my project" |

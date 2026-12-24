@@ -141,9 +141,9 @@ const REFERENCES = [
   [/places from step (\d)/g, 'Look'], [/fact from step (\d) or step \d/g, 'Look'],
   [/fact from step \d or step (\d)/g, 'Ask'], [/table with each fact from step (\d)/g, 'Ask'],
   [/results from step (\d)/g, 'fail'], [/show the addition in step (\d)/g, 'plan'],
-  [/wait with it until step (\d)/g, 'Create'], [/Fill the table from step (\d)/g, 'Look'],
+  [/start it in step (\d)/g, 'Create'], [/Fill the table from step (\d)/g, 'Look'],
   [/In step (\d),\*\* ask these/g, 'Ask'], [/In step (\d),\*\* the plan/g, 'plan'],
-  [/In step (\d),\*\* first make/g, 'Create'], [/In step (\d),\*\* the example/g, 'tests'],
+  [/In step (\d),\*\* if there is no commit/g, 'Create'], [/In step (\d),\*\* the numbers/g, 'tests'],
 ];
 
 function stepFaults(text) {
