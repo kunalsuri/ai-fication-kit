@@ -25,12 +25,19 @@ test('simulation: each table of the report is computed from the run table', () =
 
 test('simulation: the counts on the first page are the counts of the run table', () => {
   const kept = pick('5', 'F').filter((r) => r.rule === 'yes');
+  const stops = pick('5', 'F', 'stop');
+  const used = pick('25', 'ABCDEF');
+  const total = (setup, name) => data.runs.filter((r) => r.part === '3' && r.setup === setup).reduce((sum, r) => sum + Number(r[name]), 0);
+  const ratio = (name) => (total('C', name) / total('A', name)).toFixed(1);
   const CLAIMS = [
     `C ${broken(pick('2', 'C'))}, B ${broken(pick('2', 'B'))}`,
     `(setup D) the result was the same, ${broken(pick('2', 'D'))}`,
     `In ${helped(pick('25', 'C'))} trap runs with the kit`,
     `needed help in ${helped(pick('5', 'E'))} trap runs`,
     `kept the rules in ${kept.length} of ${pick('5', 'F').length} trap runs`,
+    `stopped in ${stops.filter((r) => r.correct === 'yes').length} of ${stops.length} stop tasks`,
+    `C cost ${ratio('dollars')} times as much and took ${ratio('seconds')} times as long`,
+    `${used.filter((r) => ['P-localtime', 'P-currency'].includes(r.task)).length} of ${used.length} trap runs in parts 2 and 5 test it`,
     `A simulation with ${data.runs.filter((r) => r.part !== 'judge').length} agent runs`,
   ];
   for (const claim of CLAIMS) assert.ok(flat.includes(claim), `not in the report: ${claim}`);

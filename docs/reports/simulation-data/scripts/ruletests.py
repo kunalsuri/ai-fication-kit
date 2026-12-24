@@ -1,4 +1,5 @@
-"""In which runs did a rule test fail while the agent worked? python3 ruletests.py <pattern of logs> [names of rule tests from the setup copies]"""
+"""In which runs did a rule test fail while the agent worked? python3 ruletests.py <pattern of logs> 
+Limit: it misses a failure when the agent cut the output, for example with tail. It missed one, in 5-P-currency-C-haiku-4."""
 import json,glob,re,os,sys
 R='/home/user/simwork'
 N=set()

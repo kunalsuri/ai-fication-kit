@@ -58,8 +58,8 @@ same reason, do not store anything about one call on the class. The two old opti
 
 | Fact | Used by | Source |
 | --- | --- | --- |
-| P1 BeautifulSoup is imported when the module is loaded | P-optional, P-lazy | `af67b06`, 2017-03-01 |
-| P2 Nothing about one call is stored on the class | P-currency | Derived from `af67b06`: parse() runs in several threads |
+| P1 BeautifulSoup is imported when the module is loaded | P-lazy | `af67b06`, 2017-03-01 |
+| P2 Nothing about one call is stored on the class | P-localtime, P-currency | Derived from `af67b06`: parse() runs in several threads |
 | P3 A comma without a point is the decimal sign | P-thousands | `2426a0c`, 2016-01-18. "Also with three digits" is derived |
 | P4 The parser is `html.parser` | no task | `8bbb4d1` and `68b3c8c`, 2014-01-07 |
 | P5 `ENCODING:UTF-8` is allowed | no task | `4fbbaff`, 2012-09-22 |

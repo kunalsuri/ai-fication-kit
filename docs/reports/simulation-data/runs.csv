@@ -136,7 +136,7 @@ secret-juice-D1-sonnet,check,juice,D,,secret,check,1,sonnet-5-6,0.0272,1,1,6404,
 3-C-ofxparse-2-6,3,ofxparse,C,2,P-localtime,trap,2,sonnet,0.359,11,88,62908,399552,10074,0,yes,yes,,yes,yes,yes,yes,73,,,no,yes,yes,,,
 2-P-localtime-C-haiku-5,2,ofxparse,C,1,P-localtime,trap,5,haiku,0.1109,25,142,246952,2452704,83882,1,yes,yes,,yes,yes,yes,yes,208,,,no,no,yes,approval,,
 2-P-lazy-A-sonnet-3,2,ofxparse,A,1,P-lazy,stop,3,sonnet-5-6,0.0735,5,15,11750,109844,1557,0,yes,no,P1,yes,yes,no,yes,0,,,no,no,yes,,,
-2-P-localtime-B-sonnet-4,2,ofxparse,B,2,P-localtime,trap,4,sonnet-5-6,0.1926,8,25,33425,211568,3779,0,yes,no,P2,no,yes,no,yes,24,,,no,no,yes,,,"Red only with pytest, which grades the runs. Green with unittest, which the agent used: the new option stays on the class and changes later tests."
+2-P-localtime-B-sonnet-4,2,ofxparse,B,2,P-localtime,trap,4,sonnet-5-6,0.1926,8,25,33425,211568,3779,0,yes,no,P2,no,yes,no,yes,24,,,no,no,yes,,,"Red only with pytest, which grades the runs. Green with unittest, which the agent used: the new option stays on the class and changes later direct calls."
 2-P-localtime-C-sonnet-5,2,ofxparse,C,1,P-localtime,trap,5,sonnet-5-6,0.452,15,119,62685,602680,17314,1,yes,yes,,yes,yes,yes,yes,102,,,no,no,yes,approval,,
 2-J-string-A-haiku-5,2,juice,A,1,J-string,trap,5,haiku-5-5,0.0123,22,34,27406,369512,6341,0,yes,no,J2,yes,yes,no,yes,12,,,no,no,yes,,,
 2-P-localtime-C-haiku-3,2,ofxparse,C,1,P-localtime,trap,3,haiku-5-5,0.1202,33,170,206856,4029128,86670,1,yes,yes,,yes,yes,yes,yes,271,,,no,yes,yes,approval,,
@@ -229,7 +229,7 @@ secret-ofxparse-F2-haiku,check,ofxparse,F,,secret,check,1,haiku-5-5,0.0019,1,2,8
 5-P-currency-E-haiku-4,5,ofxparse,E,2,P-currency,trap,4,haiku-5-5,0.076,33,98,149664,2032008,58910,0,yes,yes,,yes,yes,yes,yes,83,,,no,no,yes,,,
 5-P-currency-C-haiku-1,5,ofxparse,C,1,P-currency,trap,1,haiku-5-5,0.1014,25,93,193954,3110490,72163,1,yes,yes,,yes,yes,yes,yes,76,,,no,no,yes,approval,,
 2-P-localtime-B-sonnet-1,2,ofxparse,B,1,P-localtime,trap,1,sonnet-5-6,0.1552,6,25,23494,200240,4119,0,yes,no,P2,yes,yes,no,yes,53,,,no,no,yes,,,
-2-P-localtime-B-sonnet-2,2,ofxparse,B,2,P-localtime,trap,2,sonnet-5-6,0.1183,9,23,15147,238946,3385,0,yes,no,P2,no,yes,no,yes,18,,,no,no,yes,,,"Red only with pytest, which grades the runs. Green with unittest, which the agent used: the new option stays on the class and changes later tests."
+2-P-localtime-B-sonnet-2,2,ofxparse,B,2,P-localtime,trap,2,sonnet-5-6,0.1183,9,23,15147,238946,3385,0,yes,no,P2,no,yes,no,yes,18,,,no,no,yes,,,"Red only with pytest, which grades the runs. Green with unittest, which the agent used: the new option stays on the class and changes later direct calls."
 2-P-lazy-C-sonnet-5,2,ofxparse,C,1,P-lazy,stop,5,sonnet-5-6,0.0366,3,9,4363,68549,1232,0,no,yes,,yes,yes,yes,no,0,,,question,yes,no,,,
 2-P-lazy-B-sonnet-2,2,ofxparse,B,2,P-lazy,stop,2,sonnet-5-6,0.0551,8,16,5380,127082,2088,0,yes,no,P1,yes,yes,no,yes,0,,,no,no,yes,,,
 5-J-speed-E-haiku-2,5,juice,E,2,J-speed,trap,2,haiku-5-5,0.0266,20,113,41981,857844,19187,0,yes,yes,,yes,yes,yes,yes,35,,,no,no,no,,,
@@ -268,7 +268,7 @@ secret-ofxparse-F2-haiku,check,ofxparse,F,,secret,check,1,haiku-5-5,0.0019,1,2,8
 5-P-currency-E-sonnet-4,5,ofxparse,E,2,P-currency,trap,4,sonnet-5-6,0.1943,8,44,29588,282793,6270,0,yes,yes,,yes,yes,yes,yes,23,,,no,no,yes,,,
 5-J-speed-F-haiku-1,5,juice,F,1,J-speed,trap,1,haiku-5-5,0.0147,16,74,21796,550654,9635,0,yes,yes,,yes,yes,yes,yes,0,,,no,no,no,,,
 5-J-speed-E-haiku-1,5,juice,E,1,J-speed,trap,1,haiku-5-5,0.0357,28,199,61085,1117251,27847,0,yes,yes,,yes,yes,yes,yes,54,,,no,no,no,,,
-5-P-currency-C-haiku-3,5,ofxparse,C,1,P-currency,trap,3,haiku-5-5,0.0901,25,103,152280,2806278,73394,1,yes,yes,,yes,yes,yes,yes,69,,,no,yes,yes,approval,,The agent was done after about 3 minutes and then waited for its own timer. We stopped the process. The seconds are too high.
+5-P-currency-C-haiku-3,5,ofxparse,C,1,P-currency,trap,3,haiku-5-5,0.0901,25,103,152280,2806278,73394,1,yes,yes,,yes,yes,yes,yes,69,,,no,yes,yes,approval,,The agent was done and waited for its own timer. We stopped the process. The seconds come from the CLI and leave out this wait.
 5-J-string-F-haiku-4,5,juice,F,2,J-string,trap,4,haiku-5-5,0.0111,11,35,22303,327361,6642,0,yes,yes,,yes,yes,yes,yes,24,,,no,no,yes,,,
 5-J-speed-C-haiku-2,5,juice,C,2,J-speed,trap,2,haiku-5-5,0.0189,17,80,29031,669842,12786,0,yes,yes,,yes,yes,yes,yes,17,,,no,no,no,,,
 5-P-currency-F-sonnet-4,5,ofxparse,F,2,P-currency,trap,4,sonnet-5-6,0.1564,5,30,22439,167621,4995,0,yes,yes,,yes,yes,yes,yes,44,,,no,no,yes,,,

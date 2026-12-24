@@ -27,10 +27,12 @@ is a good result. The method, the tasks and the success limits are in [the plan]
 
 - 2026-12-23: the plan is fixed after a pilot. No counted run yet.
 - 2026-12-23: part 1 is done: 11 of 11 setups pass `tools/check-setup.mjs`. Parts 2 and 3 run. The plan lists three changes.
-- 2026-12-24: all runs are done, 39.19 dollars. The report and its test are written. Next: an independent check, then CI.
+- 2026-12-24: all runs are done, 39.19 dollars. The report and its test are written. A new agent checked it: tables right, eight wrong
+  sentences and several too strong ones, corrected. Next: the owner reads the report and decides about the improvements.
 
 ## Tried and failed
 
+- The search for failed rule tests in the logs missed one, because the agent had cut the output with `tail`. The checker found it.
 - The first pilot ran with the Git settings of this machine, which sign each commit with a program that the box does not have. No agent
   could commit. The box has its own Git settings now.
 - Two of the first trap tasks did not trap an agent without the kit. One was replaced.
