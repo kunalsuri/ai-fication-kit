@@ -163,7 +163,9 @@ started = pathlib.Path(".git/children")
 loop.time.monotonic = lambda: 3600.0 * (len(started.read_text().splitlines()) if started.exists() else 0)
 sys.exit(loop.main(["run"]))
 `;
-  const p = setup(t, { files: WORK, config: { minutes: 59 }, agent: shell('sleep 300 & echo $! >>.git/children; wait') });
+  // Without output, a program that is left cannot keep this test waiting: the test fails.
+  const p = setup(t, { files: WORK, config: { minutes: 59 },
+    agent: shell('exec >/dev/null 2>&1; sleep 30 & echo $! >>.git/children; wait') });
   const d = exec(PY[0], [...PY.slice(1), '-c', clock], { cwd: p.dir });
   assert.equal(d.code, 6, d.out + d.err);
   assert.match(d.out, /time limit of 59 minutes/);
