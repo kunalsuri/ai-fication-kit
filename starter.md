@@ -2645,7 +2645,8 @@ You did not write this code. Change no code: edit only the plan and the backlog.
    missing: say which.
 3. If there is a remote and a tool for it, push this branch and open a draft pull request with this text.
 4. If there is no such tool, or it fails: put the text under "For the owner" in the last plan of this branch, with the two
-   commands that show the change and merge the branch. Name that plan file. Commit, check, and print the text as your last message.
+   commands that show the change and merge the branch. The push gate stops a push of the default branch, so say that the owner's own
+   push of it needs `--no-verify`. Name that plan file. Commit, check, and print the text as your last message.
 5. Run `python3 .agents/tools/loop.py delivered`. Never merge.
 
 **End:** the work is delivered. Commit and check come before `delivered`. A new commit after it must be delivered again.

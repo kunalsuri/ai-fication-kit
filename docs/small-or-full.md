@@ -114,7 +114,8 @@ agent has its tool; otherwise it writes the text for you.
 
 ## Before you start a loop
 
-1. **It costs money without asking again.** Each round is a new paid session. In one trial, a small feature took 9 or more rounds. Begin with
+1. **It costs money without asking again.** Each round is a new paid session. In [one trial](reports/evolution-2026.md#the-loop-trial-of-2026-12-24),
+   a small feature took 10 to 15 rounds, and the six measured rounds cost about 0.30 dollars each. Yours can cost more. Begin with
    `python3 .agents/tools/loop.py run 3` and look at your bill.
 2. **Nobody watches it.** Run it in a container, a virtual machine or a cloud session, without your passwords.
 3. **The list decides the quality.** For each feature, write how you would notice that it works.

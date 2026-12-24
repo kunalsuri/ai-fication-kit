@@ -11,3 +11,4 @@ One line for each event, newest last. The form is in [README.md](README.md#forms
 - [2026-12-24] repair | `starter.md`: a clear request is the approval. `tools/check-setup.mjs`: a missing CI file is a fault. Plan: [spec](specs/clear-request-and-ci-check.md).
 - [2026-12-24] build | One start message, a way for projects without Git or without code, and a [student guide](../student-guide.md). Trials are in the [spec](specs/student-start.md).
 - [2026-12-24] build | A project gets the working style of local-ai-launchpad from only the address of the kit: session summary, push gate, skills, backlog, ruleset. Trials are in the [spec](specs/launchpad-autonomy.md).
+- [2026-12-24] build | The setup asks for Small or Full. Full gives the wiki, the records and a loop in Python, as in local-ai-launchpad. Plan: [spec](specs/small-or-full.md). Trial: [evolution file](../reports/evolution-2026.md#the-loop-trial-of-2026-12-24).

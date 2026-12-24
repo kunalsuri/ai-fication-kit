@@ -112,6 +112,8 @@ The proof:
 - 2026-12-24: programs in Python, 14 of 14 criteria, CI green on three systems. An independent review found 7 blocking faults in the loop, and a
   first real loop could not commit: Claude Code ignores the allow list of a folder that nobody trusted. Both are corrected, with tests.
   Next step: repeat the trial from the address of the kit.
+- 2026-12-24: the trial from the address of the kit ran to `DONE`: two features, 26 rounds in two runs, no help inside a run. Record:
+  [evolution file](../../reports/evolution-2026.md#the-loop-trial-of-2026-12-24). 240 tests pass. Next step: the owner reads the trial.
 
 ## Tried and failed
 
