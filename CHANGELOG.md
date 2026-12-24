@@ -16,6 +16,10 @@ down, and turns the important ones into tests that were seen to fail.
   new sessions, a lookup for one file, and a tool that ticks criteria.
 - `AGENTS.md` and `.agents/` as the source of truth, and `docs/dev/` for decisions, backlog, log and plans.
 
+- One start message that makes the agent download `starter.md`. The setup shows what a project has and what is missing, starts
+  Git after a yes, works in an empty folder, and explains technical words.
+- `docs/student-guide.md`: the words, an exercise with the invoice example, and what to check before a merge.
+
 ### Removed
 - The installer and all its commands, the templates, the `ai/` folder, the files for Cursor and Copilot, both old examples and
   the npm release. The tag `v0.3.0` keeps version 0.3. Work after that tag that was never released (such as the

@@ -4,8 +4,57 @@
 [![check](https://github.com/kunalsuri/ai-fication-kit/actions/workflows/check.yml/badge.svg)](https://github.com/kunalsuri/ai-fication-kit/actions/workflows/check.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20860637.svg)](https://doi.org/10.5281/zenodo.20860637)
 
-**One file that prepares an existing project for coding agents.** You give [starter.md](starter.md) to an agent. The
-agent asks you for the facts that only people know, writes them down, and turns the important ones into tests.
+**One message prepares your project for coding agents.** You paste it. The agent looks at your project, says what is missing, asks
+you some questions, shows a plan, and does the work after your yes.
+
+**New to this? Start with the [student guide](docs/student-guide.md).** It explains the words and has an exercise.
+**Do you want to change the kit itself?** Go to [AGENTS.md](AGENTS.md).
+
+## What you get
+
+| In your project | What it is for |
+| --- | --- |
+| `AGENTS.md` | A short start page for each agent: where to look, the check command, when to stop and ask |
+| `CLAUDE.md` | One line that shows the start page to Claude Code |
+| Decisions | What you said and why, with the test for each rule and the way to break it |
+| A form for plans | You can read what the agent will do, and what it did. A clear request needs no extra approval |
+| Rule tests | They fail when somebody breaks a rule |
+| A CI check | A host such as GitHub runs the tests for each change, where the agent does not control them |
+
+The agent must not overwrite files that exist, and it does not add a part that you already have. You approve the plan of the
+setup, you say what you want, and you merge.
+
+## What you need
+
+- **A coding agent** that can read files, edit files and run commands, for example Claude Code. It can cost money.
+- **A folder:** your project, or an empty folder for a new one. If you do not use Git yet, the agent offers to start it.
+- **Some time to answer questions.** "I do not know" is a good answer.
+
+## Start
+
+1. Read [starter.md](starter.md). It tells an agent to create files and run commands in your project.
+2. Open your agent in the folder of your project and give it this message:
+
+   ```text
+   Prepare this project for coding agents with the file starter.md. I am the owner.
+   If starter.md is not in this folder, download the whole file with a command such as curl. Do not use a summary of it:
+   https://raw.githubusercontent.com/kunalsuri/ai-fication-kit/main/starter.md
+   Read all of it. Follow "For the agent" from step 1.
+   Do not create or change any other file until I approve your plan in step 3.
+   ```
+
+3. Answer the questions.
+4. Read the plan. Ask about each part that you do not understand. Then answer "Approved", or say what to change.
+5. Read the report, look at the change, and merge.
+
+After that, give your agent this message for each piece of work:
+
+```text
+Read AGENTS.md. I want: <what you want, and how you would notice that it works>.
+```
+
+[Getting started](docs/getting-started.md) shows each step with an example. The [owner guide](docs/guides/owner-guide.md) helps
+you to give good answers and to read the report.
 
 ## Why
 
@@ -24,47 +73,21 @@ Maria's answer becomes an entry in the project's decisions and a test for the ro
 rounding on purpose, to show that the test fails. The next agent that "repairs" the line sees a red test with Maria's
 reason.
 
-## Start
+## What we know, and what is not proven
 
-You need a project in Git and an agent that can read files, edit files and run commands. There is nothing to install.
+An agent tested an earlier text of version 0.4 in [a simulation](docs/reports/simulation-2026.md) with Claude models, on two small projects of other people. The tasks
+were chosen because an agent often gets them wrong.
 
-1. Read [starter.md](starter.md). It tells an agent to create files and run commands in your project.
-2. Copy it into your project folder.
-3. Give your agent this message:
-
-   ```text
-   Read starter.md in this folder. I am the owner. Follow "For the agent" from step 1.
-   Do not create or change any file until I approve your plan in step 3.
-   ```
-
-4. Answer the questions, and read the plan before you approve it.
-
-[Getting started](docs/getting-started.md) shows each step with the invoice example. The
-[owner guide](docs/guides/owner-guide.md) helps you to give good answers and to read the report.
-
-## What your project gets
-
-| File | What it is for |
-| --- | --- |
-| `AGENTS.md` | A short start page for each agent: where to look, the check command, when to stop and ask |
-| `CLAUDE.md` | One line that shows the start page to Claude Code |
-| Decisions | What you said and why, with the test for each rule and the way to break it |
-| A form for plans | You can read what the agent will do, and what it did. A clear request needs no extra approval |
-| Rule tests | They fail when somebody breaks a rule |
-| A CI check | It runs the tests where the agent does not control them |
-
-The agent adds to files that exist. It must not overwrite them. Your decisions stay yours: you approve the plan of the
-setup, you say what you want, and you merge.
-
-## What is not proven
-
-- **Nobody has measured** that the kit makes agents faster, cheaper or more often correct. We promise none of that.
-- Version 0.4 was tried only on small examples that we wrote. It was not tested on an old project of another person.
-- A test protects only the rule that it checks. A rule without a test is only text, and agents sometimes break text.
-- The file is an instruction to an agent, not a program. An agent can follow it badly. Read its report. If you have Node 22 or
+- **The owner's answers helped.** In single tasks, agents broke a hidden rule in 15 of 16 runs when an agent had written the start page
+  alone, and in 0 of 16 runs with the kit. Almost all of these runs are the same two tasks.
+- **The other parts showed no extra benefit there.** The same answers in a simple start page worked as well. No rule test caught a mistake.
+- **It costs more.** In rows of eight tasks, the work with the kit cost 1.7 times as much and took 2.2 times as long.
+- **Not tested:** large projects, other models, real students, and a comparison for new projects.
+- A test protects only the rule that it checks. A rule without a test is only text.
+- `starter.md` is an instruction to an agent, not a program. An agent can follow it badly. Read its report. If you have Node 22 or
   newer, [check the result](docs/getting-started.md#check-the-result) with a program.
 
-[How the kit changed in 2026](docs/reports/evolution-2026.md) gives the evidence and its limits.
+[How the kit changed in 2026](docs/reports/evolution-2026.md) gives more evidence and its limits.
 
 ## Coming from version 0.3?
 

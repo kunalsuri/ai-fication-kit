@@ -1,8 +1,9 @@
 <!-- Copyright (c) 2026 Kunal Suri (CEA LIST). Apache-2.0. https://github.com/kunalsuri/ai-fication-kit -->
-# Starter: prepare an existing project for coding agents
+# Starter: prepare a project for coding agents
 
 Version 0.4 (draft). Give this one file to a coding agent. The agent asks you for the facts that only people know, writes
-them down, and turns the important ones into tests. It works with any agent that can read files, edit files and run commands.
+them down, and turns the important ones into tests. It is for an existing project or an empty folder, and for any agent that can
+read files, edit files and run commands.
 
 ## For the person
 
@@ -21,15 +22,18 @@ You are the **owner**: the person who knows the project and decides. The setup n
 | Write the files and the tests, and prove that the tests can fail | Agent, without asking |
 | Read the report and merge | Owner |
 
-**Before you start:** put the project in Git and commit your work. Read this file, because it tells an agent to create
-files and run commands. An agent that runs without supervision should work in a container, a virtual machine or a cloud
+**Before you start:** if the project is in Git, commit your work. If you do not know Git, the agent explains it and helps you.
+Read this file, because it tells an agent to create files and run commands. An agent that runs without supervision should work in a container, a virtual machine or a cloud
 session, without your passwords and without access to production.
 
-**To start:** copy this file into the project folder and give your agent this message:
+**To start:** open your agent in the folder of your project and give it this message:
 
 ```text
-Read starter.md in this folder. I am the owner. Follow "For the agent" from step 1.
-Do not create or change any file until I approve your plan in step 3.
+Prepare this project for coding agents with the file starter.md. I am the owner.
+If starter.md is not in this folder, download the whole file with a command such as curl. Do not use a summary of it:
+https://raw.githubusercontent.com/kunalsuri/ai-fication-kit/main/starter.md
+Read all of it. Follow "For the agent" from step 1.
+Do not create or change any other file until I approve your plan in step 3.
 ```
 
 **After the setup,** give your agent this message for each piece of work:
@@ -53,11 +57,16 @@ Set up this project in the eight steps below. The rules for the setup:
 - Do not correct the project's code during the setup. List what you find in the report.
 - Never invent a reason. If nobody knows why something is as it is, write "reason unknown".
 - Report only what you ran and saw. Write "not checked" for the rest.
+- The owner may be new to this. Use short sentences. Explain each technical word in a few words when you first use it, for
+  example commit, branch, test, CI and pull request.
 
 ### Step 1. Look, and change nothing
 
 Find out and note:
 
+- **The project folder:** You set up the owner's project, never the kit itself. A folder that has `tools/check-setup.mjs` and
+  `examples/invoice/` is a copy of the kit. If you are in it, stop and ask the owner for the project folder.
+- **Is there code?** If the folder has no source code, follow [An empty project](#an-empty-project) too.
 - **Git:** Is this a repository? Are there uncommitted changes, other than this file? What is the default branch? Is
   there a remote?
 - **Commands:** the languages, the package manager, and the commands for tests, lint and build. Look in the manifest
@@ -76,12 +85,16 @@ Find out and note:
   one customer or date, unusual rounding or order, disabled checks, code that seems unused, comments such as "do not
   change", and commits with "revert" or "hotfix". Note at most five, each with its file and function.
 
-If the folder is not a Git repository, or has other uncommitted changes, tell the owner and wait. If the existing tests
-fail, tell the owner: a check that is already red cannot show that a new change is wrong.
+If there are other uncommitted changes, tell the owner and wait.
+
+If there is no Git repository, look for passwords, keys, personal data and large files (more than 10 MB), and note them. Change
+nothing yet.
+
+If the existing tests fail, tell the owner: a check that is already red cannot show that a new change is wrong.
 
 ### Step 2. Ask
 
-Ask the owner in one message. These four questions are always in it, because no code can answer them. Put your places
+Ask the owner in one message. If there is code, these four questions are always in it, because no code can answer them. Put your places
 from step 1 under the question where they belong, so that the owner has something concrete to answer.
 
 1. **What looks wrong here, but is right?** For example: "`lineTax` in `billing.js` always rounds down. Is that on
@@ -93,11 +106,29 @@ from step 1 under the question where they belong, so that the owner has somethin
 Add at most three questions about facts that you could not find, such as the purpose of the project. If the project has
 no tests, one of them is: **"Which results must be the same tomorrow? Name one to three."**
 
-"I do not know" is a good answer. Write it down as an open question and do not fill the gap yourself.
+Give one example answer for each question, made from a place in this project, and mark it as an example. Never use the example as
+the answer.
+
+"I do not know" is a good answer. Write it down as an open question and do not fill the gap yourself. If the owner cannot answer
+any of the first three questions, ask for one result that must not change. Then you have one rule that a test can protect.
+
+If there is no Git repository, say in one sentence what Git is for: it keeps each saved state of the project, so that you can undo a
+mistake. Offer to start it in step 4. Show the passwords, personal data and large files that you found, and ask what must stay out
+of Git. If Git does not know a name and an email address, ask for them. If the program `git` is missing, give the owner the official
+page, https://git-scm.com, and wait. If the owner says no, stop: without Git nobody can undo your work.
 
 ### Step 3. Show the plan and stop
 
-Show the owner:
+Show the owner first what the project needs. Use one row for each part: Git, tests, one check command, a start page for agents,
+the decisions, the rule tests, and CI.
+
+| Part | What you have | What is missing | Why it matters | What I will add |
+| --- | --- | --- | --- | --- |
+
+Fill the table from step 1. "Why it matters" is one short sentence without technical words. If a part exists and works, write
+"nothing" in the last column and do not add it again.
+
+Then show:
 
 - A table with each file, whether it is new or changed, and why. Say which home you chose and why.
 - The exact **check command**: one command that runs all tests, and the lint if the project has one, and ends with a
@@ -105,9 +136,15 @@ Show the owner:
 - A table with each fact from step 2: the rule in one sentence, the test that will protect it, and the line that you will
   break to prove the test. If a test is not possible, say why. Such a rule is only text.
 
+Say how to answer: "Approved", or what to change.
+
 **Stop here. Continue only after the owner approves.**
 
 ### Step 4. Create the files
+
+**If there is no Git repository,** start it now, only after the owner says yes. Put the files that must stay out, and folders that a
+tool can make again, into `.gitignore`. A password in a source file goes out of the file first, as the owner said. Set the name and
+the email address for this project only. Then make the first commit, without this file. In an empty folder, this commit has the README.
 
 Work on a new branch named `agent-setup`.
 
@@ -138,12 +175,14 @@ files for `[[FILL`: only the spec template may still contain it.
 
 ### Step 5. Turn the facts into tests
 
-For each fact from questions 1 to 3, write one entry in the decisions file and one test:
+For each fact from questions 1 to 3, write one entry in the decisions file and one test. Do the same for each result that the
+owner named:
 
 - **Looks wrong, but is right:** test the result with an input where the "corrected" code gives another result.
 - **Must never be touched:** compare a hash of the file, with all line endings changed to `\n` first. The failure message
   says whom to ask.
 - **A past mistake:** repeat the situation that went wrong, and test the right result.
+- **A result that must stay the same:** test it with the example of the owner.
 
 The name of the test says the rule. The message on failure gives the reason, so that the next agent understands it. Facts
 from question 4 go in the stop list of `AGENTS.md`. They are only text, so say that in the report.
@@ -171,7 +210,10 @@ If number 3 passes, the test does not protect the rule. Repair the test and star
 Commit the new files on the branch, without this file. If there is a remote, ask the owner before you push and open the
 pull request. Then read the CI result. Until you see CI pass, report CI as "not checked".
 
-Ask the owner to protect the default branch on the host: require a pull request, require the check, and block force
+If there is no remote, give the owner the two commands that show the change and merge the branch. Say that the CI file does nothing
+until the project is on a host such as GitHub.
+
+If there is a remote, ask the owner to protect the default branch on the host: require a pull request, require the check, and block force
 pushes. Without this, "the agent does not merge" is only a sentence.
 
 ### Step 8. Report
@@ -187,6 +229,21 @@ Tell the owner, in short sentences:
 
 Then stop. Do not start other work. The owner can delete this file now, because `AGENTS.md` holds the rules. With Node
 and a copy of the kit, the owner can check the result: `node tools/check-setup.mjs <project folder>`.
+
+### An empty project
+
+Use this together with the steps when the folder has no source code.
+
+- **In step 2,** ask these questions in place of the four. Give an example answer for each one here too.
+  - What is the first useful result, and for whom? Give one example: what goes in, and what must come out.
+  - What must the program never do?
+  - What needs your permission first?
+  - Which language do you want? If the owner has no wish, propose one that is on this computer, and say why.
+- **In step 3,** the plan also names the files of the program. Keep it to one source file if you can.
+- **In step 4,** if there is no commit yet, make the first one on the default branch with a short README: what the project is
+  for. Then work on the branch. Build only this result, nothing for later. Write its test from the owner's example, see it fail, and then write the code.
+- **In step 5,** the numbers of the questions do not fit. The first result and what the program must never do are rules: each gets an
+  entry and a test, with a `Proof:` line that breaks the code you wrote. The answers about permission go in the stop list.
 
 ## Templates
 
@@ -225,7 +282,8 @@ Before you change a file, search for its name in the decisions. Code that looks 
    passes, run the check, commit. Tick a criterion only when its test passes.
 4. **Review.** Ask an agent session that did not write the code. Give it only the spec, the diff and this file. Correct
    each real finding, with a test that fails first. If no other session is possible, write "Review: not run".
-5. **Deliver.** Run the check, push the branch, open a pull request, read CI.
+5. **Deliver.** Run the check, push the branch, open a pull request, read CI. If the project has no remote, commit and tell the
+   owner how to look at the branch and merge it.
 6. **Report and stop.** The owner merges.
 
 After the approval, work through steps 3 to 6 without asking. Take the smallest reasonable choice for an open detail and
@@ -349,7 +407,11 @@ if __name__ == "__main__":
 ### `.github/workflows/check.yml`
 
 This is for GitHub Actions. For another host, write the same thing in its form. If the project already has CI that runs the
-check command, change nothing. Take version numbers from the official page of each action, never from memory.
+check command, change nothing. Never leave this file out, also if there is no remote yet.
+
+Do not take version numbers from memory. Git can read them without a web page. Take the highest number, for example `v7`:
+`git ls-remote --tags https://github.com/actions/checkout`. If that is not possible either, write the file with the newest number that
+you know, and say in the report that the owner must check it.
 
 ```yaml
 name: check
@@ -383,6 +445,9 @@ Add a part when a real problem calls for it, not on the first day:
 
 ## What is not proven
 
-Nobody has measured that this setup makes agents faster, cheaper or more often correct. Studies of instruction files for
-agents do not agree with each other, and none of them tested facts from the owner together with tests for these facts. What
-you can check yourself is smaller and concrete: each rule with a proof has a test, and you can see that test fail.
+One experiment tested an earlier text of version 0.4: Claude models only, two small projects, and tasks that were chosen because an agent often gets
+them wrong. With the owner's answers, agents broke none of the hidden rules. With a start page that an agent wrote alone, they
+broke them almost each time. But the same answers, pasted into a simple start page, worked as well in single tasks, and no rule
+test caught a mistake. The setup made the work slower and more expensive. The way for an empty project is new and has only
+small trials. What you can check yourself is concrete: each rule with a proof has a test, and you can see that test fail.
+The report: https://github.com/kunalsuri/ai-fication-kit/blob/main/docs/reports/simulation-2026.md

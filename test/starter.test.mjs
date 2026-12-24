@@ -141,6 +141,9 @@ const REFERENCES = [
   [/places from step (\d)/g, 'Look'], [/fact from step (\d) or step \d/g, 'Look'],
   [/fact from step \d or step (\d)/g, 'Ask'], [/table with each fact from step (\d)/g, 'Ask'],
   [/results from step (\d)/g, 'fail'], [/show the addition in step (\d)/g, 'plan'],
+  [/start it in step (\d)/g, 'Create'], [/Fill the table from step (\d)/g, 'Look'],
+  [/In step (\d),\*\* ask these/g, 'Ask'], [/In step (\d),\*\* the plan/g, 'plan'],
+  [/In step (\d),\*\* if there is no commit/g, 'Create'], [/In step (\d),\*\* the numbers/g, 'tests'],
 ];
 
 function stepFaults(text) {
@@ -177,11 +180,11 @@ function messages(text) {
 
 function messageFaults(starter, pages) {
   const [start, work] = messages(starter);
-  if (!start?.startsWith('Read starter.md')) return ['no start message'];
-  return Object.entries(pages).flatMap(([page, text]) => [
+  if (!start?.startsWith('Prepare this project for coding agents')) return ['no start message'];
+  return Object.entries(pages).flatMap(([page, text]) => (text === null ? [`${page}: no page`] : [
     ...(messages(text).includes(start) ? [] : [`${page}: another start message`]),
     ...(page === 'docs/getting-started.md' && !messages(text).includes(work) ? [`${page}: another work message`] : []),
-  ]);
+  ]));
 }
 
 /** A clear request is the approval. Only the setup itself (step 3) stops each time. */
@@ -291,12 +294,14 @@ test('the setup steps are numbered 1 to 8 and each step reference points to the 
   for (const [i, copy] of copies.entries()) assert.notDeepEqual(stepFaults(copy), [], `copy ${i}`);
 });
 
-test('the messages for the owner are the same in README.md and docs/getting-started.md', () => {
-  const pages = { 'README.md': read('README.md'), 'docs/getting-started.md': read('docs/getting-started.md') };
+test('the messages for the owner are the same in README.md, getting started and the student page', () => {
+  const names = ['README.md', 'docs/getting-started.md', 'docs/student-guide.md'];
+  const pages = Object.fromEntries(names.map((page) => [page, existsSync(join(ROOT, page)) ? read(page) : null]));
   assert.deepEqual(messageFaults(STARTER, pages), []);
-  for (const page of Object.keys(pages)) {
-    const changed = { ...pages, [page]: bad(pages[page], 'approve your plan', 'see your plan') };
+  for (const page of names) {
+    const changed = { ...pages, [page]: bad(pages[page], /approve\s+your\s+plan/g, 'see your plan') };
     assert.deepEqual(messageFaults(STARTER, changed), [`${page}: another start message`]);
+    assert.deepEqual(messageFaults(STARTER, { ...pages, [page]: null }), [`${page}: no page`]);
   }
   const work = bad(pages['docs/getting-started.md'], 'I want: <what you want', 'Do: <what you want');
   assert.equal(messageFaults(STARTER, { 'docs/getting-started.md': work }).length, 1);
