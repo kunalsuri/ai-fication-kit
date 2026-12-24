@@ -48,13 +48,14 @@ match wins:
 | `REVIEW <plan>` | All its criteria are ticked, and it has no line `Review: passed` |
 | `FINISH <plan>` | The review passed. Wiki, features, layout, log, then `Status: done` |
 | `PLAN <feature>` | The roadmap has a row with the status `approved` and no plan |
-| `DELIVER` | Everything approved is done, and the branch has commits that the default branch does not have |
+| `COMMIT` | No work is open, but files are not committed |
+| `DELIVER` | Nothing else can be built, and the branch has commits that the default branch does not have |
 | `OWNER <question>` | A plan is `blocked` or `draft`, or roadmap rows are only `idea`. Other work goes first |
 | `DONE` | Nothing is left |
 
 **`loop.sh run [rounds]`** starts one new agent session for each line, 20 rounds at most by default. It never runs on the default
-branch. It stops at `OWNER` and `DONE`, after two rounds without a change, when the agent command fails two times, or when the file
-`.agents/STOP` exists. Each round is one line in a log in the Git folder. An approved roadmap row is the approval of its plan.
+branch. It stops at `OWNER` and `DONE`, after two rounds without a change, when the same step comes three times, when the agent command fails two times, or
+when the file `.agents/STOP` exists. A session has a time limit. Each round is one line in a log in the Git folder. An approved roadmap row is the approval of its plan.
 
 **`loop.sh tick <plan>`** runs the test of each open criterion and ticks what passes. The name must be in the output of the run: a run
 of nothing is no pass.
@@ -108,5 +109,15 @@ The proof:
 - 2026-12-24: plan. Next step: tests and programs.
 - 2026-12-24: shell programs, templates and tests: 10 of 10 criteria. The owner then asked for Python and all structures of Launchpad: four
   new criteria. Next step: port the programs.
+- 2026-12-24: programs in Python, 14 of 14 criteria, CI green on three systems. An independent review found 7 blocking faults in the loop, and a
+  first real loop could not commit: Claude Code ignores the allow list of a folder that nobody trusted. Both are corrected, with tests.
+  Next step: repeat the trial from the address of the kit.
+- 2026-12-24: the trial from the address of the kit ran to `DONE`: two features, 26 rounds in two runs, no help inside a run. Record:
+  [evolution file](../../reports/evolution-2026.md#the-loop-trial-of-2026-12-24). 240 tests pass. Next step: the owner reads the trial.
 
 ## Tried and failed
+
+- The allow list in `.claude/settings.json` alone: a `claude -p` session ignores it until a person accepts the trust question. The list is now
+  part of the `agent` command, and one short session tests it before the first round.
+- "No change in two rounds" as the only sign of a stuck loop: a session that only adds a Progress line is a change. Now the loop also
+  stops when the same step comes three times.

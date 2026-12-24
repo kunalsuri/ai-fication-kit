@@ -104,18 +104,24 @@ A loop without a person needs a good way to stop. It stops when:
 - all approved features are done and delivered,
 - a plan has a question for you. The agent writes the question in the plan and does not guess,
 - the number of rounds that you gave is used up,
-- two rounds change nothing, or the agent program fails two times,
-- you press Ctrl-C, or create the file named `STOP` in the folder `.agents`.
+- two rounds change nothing, the same step comes three times, or the agent program fails two times,
+- one session takes longer than the time limit (30 minutes, if you set no other),
+- the short first test session shows that the agent may not run commands,
+- you press Ctrl-C, or create the file named `STOP` in the folder `.agents`. The file takes effect between two sessions.
 
-It never works on your default branch, and it never merges.
+It never works on your default branch, and it never merges. It opens a pull request only if your project is on GitHub and the
+agent has its tool; otherwise it writes the text for you.
 
 ## Before you start a loop
 
-1. **It costs money without asking again.** Each round is a new paid session. Begin with
+1. **It costs money without asking again.** Each round is a new paid session. In [one trial](reports/evolution-2026.md#the-loop-trial-of-2026-12-24),
+   a small feature took 10 to 15 rounds, and the six measured rounds cost about 0.30 dollars each. Yours can cost more. Begin with
    `python3 .agents/tools/loop.py run 3` and look at your bill.
 2. **Nobody watches it.** Run it in a container, a virtual machine or a cloud session, without your passwords.
 3. **The list decides the quality.** For each feature, write how you would notice that it works.
-4. **Read before you merge.** You see one large change and not three small ones. The plans and the log help you.
+4. **A message about trust is normal.** Claude Code can print "Ignoring ... permissions.allow entries" in each round. The loop does not need them:
+   its own command holds the list of allowed commands.
+5. **Read before you merge.** You see one large change and not three small ones. The plans and the log help you.
 
 ## What is not proven
 

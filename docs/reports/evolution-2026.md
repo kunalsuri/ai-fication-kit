@@ -148,6 +148,45 @@ What we can say, and what not:
   tax must be 18 for one line and 54 for three.
 - Twelve runs, one example, one model, one day. It is a sign that the setup can work, not a measured effect.
 
+### Small or Full, and the loop
+
+**Why.** The owner was not satisfied with a setup that left out the wiki and the other structures of local-ai-launchpad. The goal is that
+students develop software with agents and little human work. A small exercise does not need all of it, so the setup now asks for the size and
+shows both. Full has the wiki, the records, the reference pages and a loop that starts a new agent session for each step.
+
+**Shell, then Python.** The first programs were shell programs, because Git brings a shell to each system. The owner chose Python, as in
+local-ai-launchpad. The setup looks for Python 3.9 or newer, because Windows often has none.
+
+**What tests did not find.** All tests of the first loop passed. Then an independent review found 7 blocking faults, for example "DONE" with
+files that were not committed, and a step that repeats until the limit. The first real run showed one more: Claude Code ignores the
+project's list of allowed commands until a person accepts the trust question, so the sessions could not test or commit. The false agents in
+the tests do not have this problem.
+
+### The loop trial of 2026-12-24
+
+An agent (Sonnet) got only the address of the kit and one sentence about the wish, in an empty folder. The coordinator agent played the
+student: chose Full, answered the questions, gave a roadmap with two features for a quiz program, and approved the plan. Then
+`loop.py run 20` ran, and later `loop.py run 15`. The kit came from the branch of the change, not from `main`.
+
+| | Result |
+| --- | --- |
+| Rounds | 26: 2 plans, 17 builds, 4 reviews, 2 finishes, 1 delivery. Each one a new session |
+| Time | About 13 minutes for the first 20 rounds |
+| Cost | About 1.80 dollars for the last 6 rounds and the short first test. The first 20 rounds were not measured |
+| Help inside a run | None |
+| End | `DONE`: branch pushed, wiki and records up to date, 24 tests, text for the owner |
+| Own check | After round 20, normal use, an unknown topic, a wrong key and six kinds of damaged score file worked |
+
+What we can say, and what not:
+
+- The first run stopped at its limit of 20 rounds. The reviewer had made four rare cases into criteria. The rule was then changed: only a
+  blocking finding becomes a criterion. So the second run used another text of one skill.
+- A reviewer session found a test that could not catch the fault that it was for. The next session corrected it.
+- **One fault is left that touches a rule of the owner:** a question file named `scores.json` is replaced by a score list, and a copy is
+  kept. The review called it a rare case and told the owner before the merge. The owner must read the text.
+- The branch was pushed to a local folder. A pull request on GitHub by the loop was not tried.
+- One small new program, one model, one day, and the tester knew the kit. No comparison with work without the loop was made.
+
 ## What the report must not claim
 
 - That the kit makes agents faster, cheaper or better. Nobody measured it.

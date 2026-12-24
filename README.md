@@ -26,6 +26,8 @@ you some questions, shows a plan, and does the work after your yes.
 | Checklists for finish and review | An agent follows them before it says "done", and when it reviews a change |
 | A backlog | Open problems, in one place |
 | A ruleset file | It protects the default branch on GitHub after you import it |
+| **Only Full:** a wiki, a roadmap, a feature list, a file map, a log | The memory of the project, so that a new session does not start from zero |
+| **Only Full:** a loop | `python3 .agents/tools/loop.py run` works through the approved roadmap, with a new agent session for each step |
 
 The agent must not overwrite files that exist, and it does not add a part that you already have. You approve the plan of the
 setup, you say what you want, and you merge.
@@ -122,7 +124,7 @@ were chosen because an agent often gets them wrong.
 - **The owner's answers helped.** In single tasks, agents broke a hidden rule in 15 of 16 runs when an agent had written the start page
   alone, and in 0 of 16 runs with the kit. Almost all of these runs are the same two tasks.
 - **The other parts showed no extra benefit there.** The same answers in a simple start page worked as well. No rule test caught a mistake.
-- **The new parts are not measured.** The session summary, push gate, checklists, backlog and ruleset file come from
+- **The new parts are not measured.** The session summary, push gate, checklists, backlog, ruleset file, wiki and loop come from
   [local-ai-launchpad](https://github.com/kunalsuri/local-ai-launchpad). Nobody measured their benefit, and the simulation
   tested the kit without them.
 - **It costs more.** In rows of eight tasks, the work with the kit cost 1.7 times as much and took 2.2 times as long.

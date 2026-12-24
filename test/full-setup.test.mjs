@@ -62,7 +62,7 @@ function sample(t) {
       ['the rule in one sentence', TEST_NAME], ['call', 'lineTax(999, 19)'], ['right result', '189'],
       ['the reason, and "ask the owner before you change this"', 'The tax office wants it']]),
     ...programs(true),
-    '.agents/project.json': settings({ check: `node --test && ${PY.join(' ')} .agents/tools/wiki.py lint`,
+    '.agents/project.json': settings({ check: 'node --test',
       one_test: ['node', '--test', '--test-name-pattern={name}'], agent: ['false', '{prompt}'] }),
     '.githooks/pre-push': small('.githooks/pre-push'),
     '.gitattributes': small('.gitattributes'),
@@ -297,9 +297,13 @@ function stepFaults(starter) {
     ['command', plan, /exact command of the loop/], ['without a person', plan, /without a person/],
     ['paid', plan, /paid agent session/], ['no cost before', plan, /nobody can say the cost before/],
     ['budget', plan, /--max-budget-usd/],
-    ['lint in the check', create, /&& python3 \.agents\/tools\/wiki\.py lint/], ['no run', create, /Do \*\*not\*\* add `run`/],
+    ['own check only', create, /`check` holds only the project's own command/], ['no run', create, /Do \*\*not\*\* add `run`/],
     ['wiki from code', create, /from code that you read/], ['rules', create, /one file of rules for each area/],
     ['lines', create, /Lines to add to AGENTS\.md/],
+    ['shown list', plan, /--allowedTools/], ['records', create, /"records"/], ['scratch folder', create, /\.agents\/tmp\//],
+    ['pull request command', create, /gh pr create --draft.*only if the owner uses GitHub/],
+    ['one tick', prove, /throwaway plan.*wiki\.py spec <plan> --write.*delete/i], ['no test session', prove, /Do not run `loop\.py ready`/],
+    ['trust', report, /accept the trust question/], ['test session', report, /`loop\.py ready`.*exit code 9/],
     ['lint fails', prove, /`lint` must now fail/], ['next', prove, /loop\.py next/],
     ['start', report, /git switch -c work\/.*loop\.py run/], ['stop', report, /\.agents\/STOP/],
     ['question', report, /`OWNER` means/],
@@ -317,11 +321,77 @@ test('the steps for Full make the wiki, rules and roadmap and show the command, 
 });
 
 /** The step words of `next` that have no section in the loop skill. */
-const wordFaults = (skill) => ['PLAN', 'BUILD', 'REVIEW', 'FINISH', 'DELIVER', 'OWNER', 'DONE']
+const wordFaults = (skill) => ['COMMIT', 'PLAN', 'BUILD', 'REVIEW', 'FINISH', 'DELIVER', 'OWNER', 'DONE']
   .filter((word) => !new RegExp(`^## (.* and )?${word}\\b`, 'm').test(skill));
 
 test('the loop skill has a section for each word that next can print', () => {
   const skill = FULL.get('.agents/skills/loop/SKILL.md').body;
   assert.deepEqual(wordFaults(skill), []);
   assert.deepEqual(wordFaults(bad(skill, '## REVIEW', '## Look')), ['REVIEW']);
+});
+
+/** The commands that a session without a person must be allowed to run, as the example of `agent` names them. */
+const NEEDED = ['wiki.py:*', 'check.py:*', 'orient.py:*', 'loop.py next', 'loop.py ready', 'loop.py delivered']
+  .map((end) => `Bash(python3 .agents/tools/${end})`).concat(['status:*', 'diff:*', 'log:*', 'show:*', 'add:*', 'commit:*', 'mv:*',
+  'rm:*', 'push -u origin HEAD'].map((end) => `Bash(git ${end})`), 'Bash(node --test:*)');
+
+/** The section of the file of facts: the agent command with its own list, and the commands that run one test. */
+function factFaults(starter) {
+  const facts = part(part(starter, '##', 'Templates'), '###', '`.agents/project.json`');
+  const example = blocks(facts).find((block) => block.body.includes('--allowedTools'))?.body;
+  const agent = example ? JSON.parse(`{${example}}`).agent : [];
+  const allowed = String(agent[agent.indexOf('--allowedTools') + 1]).split(',');
+  return [
+    ...(agent[0] === 'claude' && agent.includes('{prompt}') ? [] : ['no complete agent command']),
+    ...NEEDED.filter((entry) => !allowed.includes(entry)).map((entry) => `not allowed: ${entry}`),
+    ...(allowed.some((entry) => /loop\.py( run|:)|Bash\(python3 -c|git push(?! -u origin HEAD)/.test(entry)) ? ['too much'] : []),
+    ...[['node', '"--test-name-pattern={name}"'], ['unittest', 'python3 -m unittest discover -s tests -v -k {name}'],
+      ['pytest', 'pytest -v -k {name}'], ['name in the output', 'The output must show the name of the test'],
+      ['records', '`records`'], ['minutes', '`minutes`']]
+      .filter(([, text]) => !flat(facts).includes(text)).map(([what]) => `no ${what}`),
+  ];
+}
+
+test('the agent command of the example carries its own list, and one test has a command for three tools', () => {
+  assert.deepEqual(factFaults(STARTER), []);
+  assert.deepEqual(factFaults(bad(STARTER, 'Bash(git commit:*),', '')), ['not allowed: Bash(git commit:*)']);
+  assert.deepEqual(factFaults(bad(STARTER, 'Bash(git status:*),', 'Bash(git status:*),Bash(python3 .agents/tools/loop.py run),')),
+    ['too much']);
+  assert.deepEqual(factFaults(bad(STARTER, 'pytest -v -k {name}', 'pytest')), ['no pytest']);
+});
+
+/** What the pages of a Full project must say so that a session without a person does not get stuck or go too far. */
+function pageFaults(starter) {
+  const skill = (map, path) => map(starter).get(path)?.body ?? '';
+  const loop = skill(parseFullTemplates, '.agents/skills/loop/SKILL.md');
+  const word = (name) => flat(part(loop, '##', name));
+  const full = (path) => flat(skill(parseFullTemplates, path));
+  const small = (path) => flat(skill(parseTemplates, path));
+  const lines = flat(part(part(part(starter, '##', 'Full size'), '###', 'Full templates'), '####', 'Lines to add'));
+  const exception = /renamed or deleted file.*lint.*correct that path/;
+  return [
+    ['commit', word('COMMIT'), /never add a secret.*check\.py/i],
+    ['plan name first', word('PLAN'), /in the same commit as the plan, before you block/],
+    ['one session', word('BUILD'), /cannot be ticked in this session.*Progress line.*blocked/],
+    ['review edits the plan', word('REVIEW'), /edit only the plan and the backlog/i],
+    ['a small finding costs no round', word('REVIEW'), /only a blocking finding[^.]*new open criterion/i],
+    ['a small finding is kept', word('REVIEW'), /each other finding[^.]*backlog/i],
+    ['review skill', small('.agents/skills/review/SKILL.md'), /\.agents\/tmp\/.*In the loop you may edit the plan/],
+    ['delivery lists', word('DELIVER'), /\(owner reads\).*blocked.*not run/],
+    ['delivery without a tool', word('DELIVER'), /For the owner.*print the text as your last message/],
+    ['finish: open row', small('.agents/skills/finish/SKILL.md'), /`open` row.*only the owner adds decisions/i],
+    ['backlog: open row', small('docs/dev/backlog.md'), /may add an `open` row.*only the owner decides/i],
+    ['ledger: open row', full('.agents/skills/ledger-pass/SKILL.md'), /add an `open` row.*without a question/i],
+    ['records: open row', full('docs/dev/README.md'), /may add an `open` backlog row.*only the owner/i],
+    ['rule for a moved file', lines, exception], ['records: moved file', full('docs/dev/README.md'), exception],
+    ['source of the method', full('.agents/reference/method.md'), /gist\.github\.com\/karpathy\/442a6bf555914893e9891c11519de94f/],
+  ].filter(([, text, pattern]) => !pattern.test(text)).map(([what]) => what);
+}
+
+test('the pages say how a session without a person commits, reviews, delivers and records', () => {
+  assert.deepEqual(pageFaults(STARTER), []);
+  for (const [from, to, what] of [
+    ['## COMMIT', '## Other', 'commit'], ['In the loop you may edit the plan', 'Change no file', 'review skill'],
+    ['442a6bf555914893e9891c11519de94f', 'x', 'source of the method'],
+  ]) assert.deepEqual(pageFaults(bad(STARTER, from, to)), [what]);
 });

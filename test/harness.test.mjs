@@ -246,6 +246,14 @@ test('check gives the command no input, and works without Git', (t) => {
   assert.match(done.out, /passed, but not recorded/);
 });
 
+test('check in a Full project also runs the wiki lint, and records nothing when the lint fails', (t) => {
+  const p = setup(t, { files: programs(true) });
+  const done = p.check();
+  assert.equal(done.code, 1, done.out + done.err);
+  assert.match(done.out, /index\.md: the file is missing[\s\S]*check: FAILED \(the wiki lint\)/);
+  assert.deepEqual(record(p), []);
+});
+
 test('a wrong word gives the usage and exit code 2', (t) => {
   const p = setup(t);
   for (const [tool, args] of [['check', ['chek']], ['check', ['gate', 'x']], ['wiki', []], ['wiki', ['abuot']]]) {

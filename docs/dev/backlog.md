@@ -3,7 +3,7 @@
 
 One row for each open problem or idea. Forms and rules: [README.md](README.md#forms). Closed rows stay in Git.
 
-Next unused ID is B-10. Advance it when you add a row.
+Next unused ID is B-12. Advance it when you add a row.
 
 | ID | Status | Area | What | Where | Found by | Ref |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -16,3 +16,5 @@ Next unused ID is B-10. Advance it when you add a row.
 | B-07 | open | docs | The abstract, version and date for citation still describe v0.3.0. Change them with the release | `CITATION.cff`, `.zenodo.json` | agent, build | D-01 |
 | B-08 | open | ci | `main` is not protected on GitHub (checked on 2026-12-23): no required pull request, no required checks. Without it the gates are only advice. Only the owner can change this | `.agents/reference/ci.md` | agent, build | |
 | B-09 | open | ci | GitHub switched off the CodeQL and Scorecard workflows because of inactivity. The owner can switch them on again under Actions | `.github/workflows/codeql.yml`, `.github/workflows/scorecard.yml` | agent, build | |
+| B-10 | open | evidence | Run the loop of a Full project on GitHub until it opens a pull request by itself. The trial used a local folder as remote, and `gh pr create` was not in the list of allowed commands | `starter.md`, skill `loop`, part DELIVER | agent, loop trial | D-08 |
+| B-11 | open | evidence | A trial with a real student, Small and Full: which questions are not clear, how often the loop stops, cost, and what the student corrects before the merge | `docs/small-or-full.md` | agent, loop trial | D-08 |
