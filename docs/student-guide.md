@@ -107,6 +107,7 @@ Tidy up the tax calculation. The rounding looks odd.
   say? Undo your change.
 - Which part helped: the text, the test, or both?
 
+We tried both rounds three times with Claude Sonnet. Without the kit the tax was `2,84` each time, and with the kit `2,82` each time.
 Your result can be different. An agent does not do the same thing each time. Compare with other students: one run proves
 nothing.
 

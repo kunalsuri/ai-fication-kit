@@ -32,21 +32,21 @@ Not included:
 
 The way in:
 
-- [ ] The first section of `AGENTS.md` sends an agent that must set up another project to `starter.md`, and says that the other rules of the page are not for that project (test: student-way-in.test.mjs)
-- [ ] One start message works without a copy by hand: it tells the agent to download the whole file, not to read a summary of the web page. It is the same in README, getting started, the student page and `starter.md` (test: student-way-in.test.mjs)
-- [ ] `starter.md` says which project it sets up: never the kit itself. In a folder with a copy of the kit, the agent asks for the project folder (test: student-way-in.test.mjs)
+- [x] The first section of `AGENTS.md` sends an agent that must set up another project to `starter.md`, and says that the other rules of the page are not for that project (test: student-way-in.test.mjs)
+- [x] One start message works without a copy by hand: it tells the agent to download the whole file, not to read a summary of the web page. It is the same in README, getting started, the student page and `starter.md` (test: student-way-in.test.mjs)
+- [x] `starter.md` says which project it sets up: never the kit itself. In a folder with a copy of the kit, the agent asks for the project folder (test: student-way-in.test.mjs)
 
 The agent finds out what is needed:
 
-- [ ] The plan starts with a table: what the project has, what is missing, why it matters in one sentence, and what the agent will add. A part that exists and works is not added again (test: student-setup.test.mjs)
-- [ ] Without Git, the agent explains it in one sentence and offers to start it. It does so only after a yes, and it looks for passwords and large files before the first commit (test: student-setup.test.mjs)
-- [ ] For an empty project, the agent asks what the first useful result is, and builds only that, with a test that can fail (test: student-setup.test.mjs)
-- [ ] The agent explains each technical word when it first uses it, and asks about places in the code, with an example answer. It never invents an answer for the student (test: student-setup.test.mjs)
+- [x] The plan starts with a table: what the project has, what is missing, why it matters in one sentence, and what the agent will add. A part that exists and works is not added again (test: student-setup.test.mjs)
+- [x] Without Git, the agent explains it in one sentence and offers to start it. It does so only after a yes, and it looks for passwords and large files before the first commit (test: student-setup.test.mjs)
+- [x] For an empty project, the agent asks what the first useful result is, and builds only that, with a test that can fail (test: student-setup.test.mjs)
+- [x] The agent explains each technical word when it first uses it, and asks about places in the code, with an example answer. It never invents an answer for the student (test: student-setup.test.mjs)
 
 The pages:
 
-- [ ] README starts with what the reader gets, what they need, and the message. It has one link for students and one for people who work on the kit (test: student-pages.test.mjs)
-- [ ] `docs/student-guide.md` has an exercise with the invoice example, in a copy without the owner's answers: ask for a tidy-up, look at the tax, do the setup, ask again. It says that the result can differ (test: student-pages.test.mjs)
+- [x] README starts with what the reader gets, what they need, and the message. It has one link for students and one for people who work on the kit (test: student-pages.test.mjs)
+- [x] `docs/student-guide.md` has an exercise with the invoice example, in a copy without the owner's answers: ask for a tidy-up, look at the tax, do the setup, ask again. It says that the result can differ (test: student-pages.test.mjs)
 - [ ] The student page explains the main words, how to read a change before a merge, what never to give to an agent, and what the agent may cost (owner reads)
 - [ ] The parts "What is not proven" in README and `starter.md` agree with the simulation (owner reads)
 
@@ -66,5 +66,15 @@ The proof:
 ## Progress
 
 - 2026-12-24: draft, from the pages, the backlog and the simulation. No agent was run for this plan. Next step: the owner's approval.
+- 2026-12-24: built, with tests that failed first. Trials with new Sonnet agents, about 4 dollars: the invoice example, a script
+  without Git, an empty folder and a copy of the kit. The first three pass `tools/check-setup.mjs`; in the fourth the agent asked for the
+  project folder. The invoice and kit trials ran with the text before the corrections, the other two with the text after them. The
+  exercise of the student page: 2,84 in 3 of 3 runs without the kit, 2,82 in 3 of 3 with it. An agent played the owner.
+- Next: the owner reads the pages, merges, and lets two or three students try it.
 
 ## Tried and failed
+
+- The first trial in an empty folder left the CI file out, because the agent could not open a web page with the version numbers. The
+  text now names a Git command for this.
+- The first text started Git before the plan was approved, against the start message. It starts in step 4 now.
+- The first commands of the exercise stopped on a computer where Git has no name and email address. A test runs them now.

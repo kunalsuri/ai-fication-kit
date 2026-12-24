@@ -20,7 +20,7 @@ Read this first. Where the work stands: `node tools/orient.mjs`. What is known a
 - [Decisions](decisions.md): read the table at the top
 - [Backlog](backlog.md)
 - [Log](log.md)
-- [Specs](specs/README.md). Active: [v0.4](specs/v0.4-starter-and-harness.md)
+- [Specs](specs/README.md). Active: [v0.4](specs/v0.4-starter-and-harness.md), [student start](specs/student-start.md)
 - [Lessons from local-ai-launchpad](lessons-learnt/launchpad-golden-standard.md): why the harness looks like this
 - [How the kit changed in 2026](../reports/evolution-2026.md)
 - [Does the kit work? A simulation](../reports/simulation-2026.md)

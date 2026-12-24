@@ -9,3 +9,4 @@ One line for each event, newest last. The form is in [README.md](README.md#forms
 - [2026-12-23] build | Version 0.4: `starter.md`, the harness in `tools/`, `docs/dev/`, new pages; the old kit is removed. Trial and review are in [the evolution file](../reports/evolution-2026.md).
 - [2026-12-24] build | [Simulation](../reports/simulation-2026.md) with 278 agent runs on two real projects. The owner's answers keep the rules; the rest of the kit showed no extra benefit in single tasks.
 - [2026-12-24] repair | `starter.md`: a clear request is the approval. `tools/check-setup.mjs`: a missing CI file is a fault. Plan: [spec](specs/clear-request-and-ci-check.md).
+- [2026-12-24] build | One start message, a way for projects without Git or without code, and a [student guide](../student-guide.md). Trials are in the [spec](specs/student-start.md).
