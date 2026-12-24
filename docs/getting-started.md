@@ -61,8 +61,8 @@ cd ai-fication-kit
 node tools/check-setup.mjs <your project folder>
 ```
 
-It works on a copy. It looks for missing files and open places, runs the check, breaks each rule that has a proof, and expects
-a red test each time.
+It works on a copy. It looks for missing files, also the CI file, and open places. It runs the check, breaks each rule
+that has a proof, and expects a red test each time.
 
 ## 5. Work with it
 
@@ -70,7 +70,10 @@ For each new piece of work, write to your agent:
 
 ```text
 Read AGENTS.md. I want: <what you want, and how you would notice that it works>.
-Write the spec and stop for my approval.
 ```
+
+A clear request is your approval. The agent does the work and opens a pull request, and you merge. It stops if it must
+guess, or if the request breaks a decision. If you want to read the plan first, add this line:
+`Write the spec and stop for my approval.`
 
 When you remember a new fact, tell the agent. It proposes an entry and a test.

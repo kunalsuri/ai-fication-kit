@@ -11,6 +11,7 @@
  *             AGENTS.md names the two places. CLAUDE.md, if it exists, has the line @AGENTS.md.
  *   filled    No open [[FILL place outside the spec template.
  *   paths     Relative links and backticked paths in the table exist inside the project.
+ *   ci        A CI file of a known host exists. If none of them has the check command, the tool gives a note.
  *   check     The check command passes in a temporary copy. The time limit is 10 minutes.
  *   rules     Each rule entry has a `Test:` line. At least one has a `Proof:` line in the form of the template.
  *   proof     Each proof text is once in its file. In a new copy, the tool replaces it. The check must then fail, and
@@ -25,6 +26,8 @@
  *   `Where:`, `Test:` or `Proof:`. The tool lists other sections and does not check them.
  * - "Names the test" means: the name is in the output, on a line that does not report a pass. The tool knows the
  *   pass lines of common test tools only.
+ * - It knows the CI files of GitHub, GitLab, CircleCI, Travis, Jenkins, Azure, Bitbucket and AppVeyor. It reads them as
+ *   text: it cannot know if CI is on, or if a script in the CI file runs the check.
  * - An absolute symbolic link in the project still points to its old target in a copy. A `.git` file (a worktree)
  *   still points to the old Git folder. A check command that writes through one of them can change the project.
  */
@@ -43,6 +46,9 @@ const FIELD = /^\s*(?:[-*]\s+)?(?:\*\*)?(Said by|Why|Where|Test|Proof)(?:\*\*)?\
 const PROOF = /^in (`+)(.+?)\1 replace (`+)(.+?)\3 with (`+)(.*?)\5\.?$/;
 const GO_LINE = /^\s*(=== (RUN|PAUSE|CONT|NAME)\b|--- (PASS|SKIP):)/;
 const PASS_LINE = /^\s*(# Subtest:|ok \d|[✔✓﹣]|PASS(ED)?\b)|(\.\.\. ok|\bPASSED(\s+\[\s*\d+%\])?)\s*$/;
+
+const CI = [/^\.github\/workflows\/[^/]+\.ya?ml$/, /^\.gitlab-ci\.ya?ml$/, /^\.circleci\/config\.ya?ml$/,
+  /^\.travis\.ya?ml$/, /^Jenkinsfile$/, /^azure-pipelines\.ya?ml$/, /^bitbucket-pipelines\.ya?ml$/, /^\.?appveyor\.ya?ml$/];
 
 const read = (path) => readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
@@ -299,7 +305,7 @@ export async function checkSetup(folder, say = console.log, limit = LIMIT) {
   report('filled', open.map((path) => `[[FILL in ${relative(dir, path)}`), 'no open [[FILL');
 
   if (agents === null) {
-    for (const name of ['paths', 'check', 'rules', 'proof']) fault(name, 'not run, there is no AGENTS.md');
+    for (const name of ['paths', 'ci', 'check', 'rules', 'proof']) fault(name, 'not run, there is no AGENTS.md');
     return false;
   }
 
@@ -311,8 +317,14 @@ export async function checkSetup(folder, say = console.log, limit = LIMIT) {
   if (!rows.length) fault('paths', 'AGENTS.md has no "Where to look" table');
   else report('paths', gone.map((path) => `not in the project: ${path}`), 'the paths in the table exist');
 
+  const ci = walk(dir).map((path) => relative(dir, path).split(sep).join('/'))
+    .filter((path) => CI.some((form) => form.test(path)));
   const line = /\*\*The check, before every commit:\*\*[ \t]*(`+)(.+?)\1/.exec(agents);
   const command = line && unpad(line[1], line[2]).trim();
+  const runs = ci.filter((path) => command && read(join(dir, path)).includes(command));
+  if (!ci.length) fault('ci', 'no CI file, so nothing runs the check where the agent does not control it');
+  else if (runs.length) ok('ci', `${runs.join(', ')} has the check command`);
+  else say(`note   ci: no CI file has the check command. Look if CI runs it: ${ci.join(', ')}`);
   let passes = false;
   if (!command) fault('check', 'AGENTS.md has no line "**The check, before every commit:** `...`"');
   else {

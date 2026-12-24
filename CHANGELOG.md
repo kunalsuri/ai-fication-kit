@@ -11,7 +11,7 @@ down, and turns the important ones into tests that were seen to fail.
 
 ### Added
 - `starter.md`: the product. `examples/invoice`: a small old project to try it on.
-- `tools/check-setup.mjs`: checks a project that was set up with `starter.md`.
+- `tools/check-setup.mjs`: checks a project that was set up with `starter.md`. It also reports a missing CI file.
 - A test harness for this repository in `tools/`: a test runner that records the tested tree, a push gate, a summary for
   new sessions, a lookup for one file, and a tool that ticks criteria.
 - `AGENTS.md` and `.agents/` as the source of truth, and `docs/dev/` for decisions, backlog, log and plans.
