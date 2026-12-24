@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { project } from './helpers/repo.mjs';
+import { startOrder } from '../tools/run.mjs';
 
 const HEAD = "import { test, describe } from 'node:test';\nimport assert from 'node:assert/strict';\n";
 const GOOD = `${HEAD}test('apple is red', () => {});\ntest('pear is green', () => {});\n`;
@@ -109,7 +110,10 @@ test('cov prints the coverage of tools', (t) => {
   const files = { 'test/a.test.mjs': uses, 'tools/lib.mjs': 'export function used() {}\n' };
   const done = runIn(t, files, ['--cov']);
   assert.equal(done.code, 0, done.out);
-  assert.match(done.out, /100\.0 .*lib\.mjs|No coverage/);
+  // run() of Node measures coverage from 22.10 on. An older Node must say that it cannot.
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  const measures = major > 22 || minor >= 10;
+  assert.match(done.out, measures ? /^ *[1-9][\d.]* \|.*lib\.mjs/m : /100\.0 .*lib\.mjs|No coverage/);
 });
 
 test('a run inside another test run still runs the tests', (t) => {
@@ -124,4 +128,11 @@ test('a complete file name selects only that file', (t) => {
   const done = made.node('tools/run.mjs', ['-k', 'gate.test.mjs']);
   assert.match(done.out, /one/);
   assert.doesNotMatch(done.out, /two/);
+});
+
+test('the file that runs all others starts first, then the largest', (t) => {
+  const { dir } = project(t, { git: false, files: { 'a.test.mjs': 'x', 'b.test.mjs': 'xxx', 'c.test.mjs': 'xxx', 'clock.test.mjs': '' } });
+  const names = ['a.test.mjs', 'c.test.mjs', 'clock.test.mjs', 'b.test.mjs'];
+  assert.deepEqual(startOrder(names.map((name) => join(dir, name))),
+    ['clock.test.mjs', 'b.test.mjs', 'c.test.mjs', 'a.test.mjs'].map((name) => join(dir, name)));
 });

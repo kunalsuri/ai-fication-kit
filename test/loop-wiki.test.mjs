@@ -189,3 +189,21 @@ test('a Small project with an index file is not Full', (t) => {
     'docs/dev/specs/a.md': 'Status: done\n' });
   assert.equal(p.run('lint').out, 'The wiki has no problem.\n');
 });
+
+test('about finds a file by its path, its bare name and its folder, and no file with a like name', (t) => {
+  const p = setup(t);
+  const script = `import json, sys
+sys.dont_write_bytecode = True
+sys.path.insert(0, ".agents/tools")
+import wiki
+print(json.dumps([wiki.covers(a, b) for a, b in json.load(sys.stdin)]))`;
+  const yes = [['src/a.js', 'src/a.js'], ['a.js', 'src/a.js'], ['src/a.js', 'a.js'], ['src', 'src/a.js'], ['src/', 'src/a.js'],
+    ['src/a.js', 'src/']];
+  const no = [['b.js', 'src/a.js'], ['a.js', 'src/ba.js'], ['src/ba.js', 'a.js'], ['lib/a.js', 'src/a.js'], ['x/src/a.js', 'src/a.js'],
+    ['src/a.js', 'x/src/a.js'], ['sr', 'src/a.js'], ['', 'src/a.js'], ['src/a.js', '/']];
+  const done = exec(PY[0], [...PY.slice(1), '-c', script], { cwd: p.dir, input: JSON.stringify([...yes, ...no]) });
+  assert.deepEqual(JSON.parse(done.out || '[]'), [...yes.map(() => true), ...no.map(() => false)], done.err);
+  const { out } = p.run('about', 'billing.js');
+  assert.match(out, /^ {2}page +docs\/dev\/wiki\/billing\.md \(Billing\)$/m, out);
+  assert.match(out, /^ {2}decision +D-01 Tax is added last$/m, 'the decision that the page names');
+});

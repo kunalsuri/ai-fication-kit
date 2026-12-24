@@ -1,12 +1,13 @@
 // Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved.
 /**
- * Run all other test files again one year ahead, in another time zone, with an empty HOME and without network.
- * See test/helpers/clock.mjs. The variable AIKIT_CLOCK stops an endless recursion.
+ * Run all other test files again one year ahead, in another time zone, with an empty HOME and without network. The
+ * temporary folder of this run has a name with spaces, a quote and a letter that is not ASCII: a program that does not
+ * quote a path fails here. See test/helpers/clock.mjs. The variable AIKIT_CLOCK stops an endless recursion.
  */
 import assert from 'node:assert/strict';
-import { mkdtempSync, readdirSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { exec, project, ROOT } from './helpers/repo.mjs';
@@ -20,19 +21,27 @@ const DAY = 24 * 60 * 60 * 1000;
 const runTests = (files, cwd, env) =>
   exec(process.execPath, ['--test', '--test-reporter=spec', ...files], { cwd, env });
 
-test('all other tests pass one year ahead', { skip: !!process.env.AIKIT_CLOCK }, (t) => {
+// ø has only one form in Unicode, so macOS does not change it.
+const ODD = "it's ø (1)";
+
+test('all other tests pass one year ahead, in a temporary folder with an odd name', { skip: !!process.env.AIKIT_CLOCK }, (t) => {
   const home = mkdtempSync(join(tmpdir(), 'aikit-home-'));
-  t.after(() => rmSync(home, { recursive: true, force: true }));
-  const folder = join(ROOT, 'test');
-  const files = readdirSync(folder).filter((name) => name.endsWith('.test.mjs'))
-    .map((name) => join(folder, name)).filter((file) => file !== SELF);
+  t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
+  const temp = join(home, ODD);
+  mkdirSync(temp);
+  const files = readdirSync(join(ROOT, 'test')).filter((name) => name.endsWith('.test.mjs') && name !== basename(SELF));
   assert.ok(files.length, 'no other test file');
   const zone = process.env.TZ === 'Pacific/Kiritimati' ? 'America/Adak' : 'Pacific/Kiritimati';
-  const done = runTests(files, ROOT, {
+  // With names, the runner makes no record of a full pass.
+  const args = [join(ROOT, 'tools', 'run.mjs'), '--quiet', ...files.flatMap((name) => ['-k', name])];
+  const done = exec(process.execPath, args, { cwd: ROOT, env: {
     NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} ${AHEAD.NODE_OPTIONS}`.trim(),
-    TZ: zone, HOME: home, USERPROFILE: home, AIKIT_CLOCK: '1',
-  });
+    TZ: zone, HOME: home, USERPROFILE: home, AIKIT_CLOCK: '1', TMPDIR: temp, TEMP: temp, TMP: temp,
+  } });
   assert.equal(done.code, 0, done.out + done.err);
+  // On a Mac, Apple's own git and python3 can put a cache there.
+  const left = readdirSync(temp).filter((name) => !name.startsWith('xcrun_db'));
+  assert.deepEqual(left, [], 'a test left files in the temporary folder');
 });
 
 test('the clock helper catches a test with a date that expires', (t) => {

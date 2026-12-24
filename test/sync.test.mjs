@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { exec, project, ROOT } from './helpers/repo.mjs';
+import { compare, relink } from '../tools/sync.mjs';
 
 const SKILL = '.agents/skills/finish/SKILL.md';
 const COPY = '.claude/skills/finish/SKILL.md';
@@ -20,6 +21,7 @@ test('sync copies skills and agents and marks each page after its front matter',
     [SKILL]: `${front}\n# Finish\n`,
     '.agents/skills/finish/reference/list.md': '# List\n',
     '.agents/skills/finish/run.sh': 'echo hi\n',
+    '.agents/skills/finish/.DS_Store': 'of the Mac',
     '.agents/agents/coder.md': '---\nname: coder\n---\nText.\n',
   });
   assert.equal(sync(p).code, 0);
@@ -27,9 +29,12 @@ test('sync copies skills and agents and marks each page after its front matter',
   assert.equal(read(p, '.claude/skills/finish/reference/list.md'),
     `${note('.agents/skills/finish/reference/list.md')}# List\n`);
   assert.equal(read(p, '.claude/skills/finish/run.sh'), 'echo hi\n');
+  assert.equal(existsSync(join(p.dir, '.claude/skills/finish/.DS_Store')), false);
   assert.equal(read(p, '.claude/agents/coder.md'),
     `---\nname: coder\n---\n${note('.agents/agents/coder.md')}Text.\n`);
-  assert.equal(sync(p, '--check').code, 0);
+  const again = sync(p, '--check');
+  assert.equal(again.code, 0);
+  assert.equal(again.out.trim(), 'sync: no difference in 4 files');
 });
 
 test('sync keeps links between copies and points links that leave them to the original', (t) => {
@@ -91,6 +96,21 @@ test('line endings are not a difference', (t) => {
   assert.equal(sync(p, '--check').code, 0);
   p.write({ [SKILL]: `${front}Text.\n`.replaceAll('\n', '\r\n') });
   assert.equal(sync(p, '--check').code, 0);
+});
+
+test('a file with a zero byte is compared byte by byte', (t) => {
+  // As text, the two bytes 0xfe and 0xff look the same.
+  const p = make(t, { '.agents/skills/a/one.bin': Buffer.from([0, 0xfe]), '.agents/skills/a/two.bin': '\0\n',
+    '.claude/skills/a/one.bin': Buffer.from([0, 0xff]), '.claude/skills/a/two.bin': '\0\r\n' });
+  assert.deepEqual(compare(p.dir).differs.map(([path]) => path),
+    ['.claude/skills/a/one.bin', '.claude/skills/a/two.bin']);
+});
+
+test('relink keeps a link that leaves the project and a code block until its own mark', () => {
+  const link = '[no](../../reference/ci.md)';
+  const kept = ['[far](../../../../x.md) [up](../../../..)',
+    '````', '```', link, '````', '```', '~~~', link, '```js', link, '```'].join('\n');
+  assert.equal(relink(kept, SKILL, COPY), kept);
 });
 
 test('sync exits 2 for bad usage or without sources, and removes nothing', (t) => {

@@ -10,6 +10,7 @@ import { project } from './helpers/repo.mjs';
 const RUN = `import { appendFileSync } from 'node:fs';
 const args = process.argv.slice(2);
 appendFileSync('calls.txt', args.join(' ') + '\\n');
+console.log('output of ' + args.at(-1));
 process.exitCode = args.at(-1).startsWith('bad') ? 1 : 0;
 `;
 
@@ -34,6 +35,9 @@ test('spec runs each named test once and exits 1 when one fails', (t) => {
   assert.match(out, /^no such test +four/m);
   assert.match(out, /^by hand +five/m);
   assert.match(out, /^by hand +six/m);
+  assert.match(out, /^2\/4 named criteria pass, 2 by hand$/m);
+  assert.match(out, /output of bad\.test\.mjs/);
+  assert.doesNotMatch(out, /output of good/);
   assert.equal(read(p, 's.md'), SPEC);
 });
 
@@ -55,6 +59,14 @@ test('spec --write never leaves a tick on a test that does not exist', (t) => {
 test('spec exits 0 when all named tests pass', (t) => {
   const p = make(t, '- [ ] one (test: good.test.mjs)\n- [ ] hand (owner reads)\n');
   assert.equal(p.node('tools/spec.mjs', ['s.md']).code, 0);
+  // A path from the root of the project also works in a subfolder.
+  assert.equal(p.node('tools/spec.mjs', ['s.md'], { cwd: join(p.dir, 'test') }).code, 0);
+});
+
+test('spec --write ticks a criterion on the first line of a file with a BOM', (t) => {
+  const p = make(t, '\uFEFF- [ ] one (test: good.test.mjs)\n');
+  assert.equal(p.node('tools/spec.mjs', ['s.md', '--write']).code, 0);
+  assert.equal(read(p, 's.md'), '\uFEFF- [x] one (test: good.test.mjs)\n');
 });
 
 test('spec exits 2 for bad usage or a file without criteria', (t) => {

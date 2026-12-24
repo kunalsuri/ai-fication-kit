@@ -66,13 +66,15 @@ export function specLines(root) {
   try { names = readdirSync(folder).filter((n) => n.endsWith('.md') && n !== 'README.md').sort(); } catch { /* none */ }
   const specs = [];
   for (const name of names) {
-    let fenced = false;
+    let fence = ''; // the mark that opened the current code block, as in criteria() of tools/spec.mjs
     let done = 0;
     let total = 0;
     let next = '';
     for (const line of read(join(folder, name)).split(/\r?\n/)) {
-      if (/^\s*(```|~~~)/.test(line)) fenced = !fenced;
-      const box = !fenced && /^\s*[-*] \[([ xX])\] (.*)$/.exec(line);
+      const [, mark, after] = /^\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$/.exec(line) ?? [];
+      if (mark && !fence) fence = mark;
+      else if (mark?.startsWith(fence) && !after.trim()) fence = '';
+      const box = !fence && /^\s*[-*] \[([ xX])\] (.*)$/.exec(line);
       if (!box) continue;
       total += 1;
       if (box[1] !== ' ') done += 1;

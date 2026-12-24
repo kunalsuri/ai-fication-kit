@@ -26,6 +26,13 @@ down, and turns the important ones into tests that were seen to fail.
   a feature list, a file map, a log, rules for areas, reference pages, more skills and a loop. The page `docs/small-or-full.md` shows both.
 - Four Python programs for a project: `orient.py`, `wiki.py`, `check.py` and, for Full, `loop.py`. The loop starts a new agent session
   for each step of an approved roadmap and stops when the work is done, when an agent has a question, or at a limit.
+- `tools/mutate.mjs` puts small faults into a copy of a program and lists those that no test sees. Property tests with a fixed seed
+  check the push gate against a real `bash`, and plans, pushes, links and the loop against simple rules.
+
+### Fixed
+- `wiki.py` ticked a criterion that was only an example in a code block, or whose test was skipped or pending in Mocha, RSpec or CTest.
+- `wiki.py` ticked a criterion whose test does not exist when RSpec or Jest repeated the asked name in its output.
+- The push gate of this repository did not see a push after `((` in a text and a heredoc with a quote.
 
 ### Removed
 - The installer and all its commands, the templates, the `ai/` folder, the files for Cursor and Copilot, both old examples and

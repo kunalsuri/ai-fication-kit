@@ -3,7 +3,7 @@
 
 One row for each open problem or idea. Forms and rules: [README.md](README.md#forms). Closed rows stay in Git.
 
-Next unused ID is B-12. Advance it when you add a row.
+Next unused ID is B-16. Advance it when you add a row.
 
 | ID | Status | Area | What | Where | Found by | Ref |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -18,3 +18,7 @@ Next unused ID is B-12. Advance it when you add a row.
 | B-09 | open | ci | GitHub switched off the CodeQL and Scorecard workflows because of inactivity. The owner can switch them on again under Actions | `.github/workflows/codeql.yml`, `.github/workflows/scorecard.yml` | agent, build | |
 | B-10 | open | evidence | Run the loop of a Full project on GitHub until it opens a pull request by itself. The trial used a local folder as remote, and `gh pr create` was not in the list of allowed commands | `starter.md`, skill `loop`, part DELIVER | agent, loop trial | D-08 |
 | B-11 | open | evidence | A trial with a real student, Small and Full: which questions are not clear, how often the loop stops, cost, and what the student corrects before the merge | `docs/small-or-full.md` | agent, loop trial | D-08 |
+| B-12 | open | starter | A plan with `Status: done`, a passed review and an open criterion that has both `(owner reads)` and `(test: ...)` gives FINISH again and again. The loop stops after the same step came 3 times. Reproduced on 2026-12-24 | `starter.md`, `plan_step()` in `loop.py`, `untested()` in `wiki.py` | agent, deep tests | |
+| B-13 | open | starter | An approved feature whose name has no letter and no digit, and whose Plan cell is empty, gives PLAN again also when its plan exists. The loop stops after 3 times. Reproduced on 2026-12-24 | `starter.md`, `same_name()` in `loop.py` | agent, deep tests | |
+| B-14 | open | starter | A checkbox in an HTML comment of more than one line counts as a criterion. A `Status:` or `Review: passed` line in a code block counts as the real one, so an example can start a build before the approval or skip the review. Reproduced on 2026-12-24 | `starter.md`, `criteria()`, `plan_status()` and `reviewed()` in `wiki.py` | agent, deep tests | |
+| B-15 | open | evidence | How `wiki.py` reads the output of `dotnet test` was never tried with the real tool. One line comes from its source text; skipped tests are not checked | `starter.md`, `ran()` in `wiki.py` | agent, deep tests | |

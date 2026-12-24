@@ -187,6 +187,46 @@ What we can say, and what not:
 - The branch was pushed to a local folder. A pull request on GitHub by the loop was not tried.
 - One small new program, one model, one day, and the tester knew the kit. No comparison with work without the loop was made.
 
+### The deep tests of 2026-12-24
+
+The owner asked for tests that find faults "beyond the usual structural issues", without doing too much. The kit had 240 tests, all green.
+First we measured what they do not see. Then we added only what found something.
+
+| Method | What it found |
+| --- | --- |
+| Random shell lines, read by the push gate and run by a real `bash` | The gate did not see a real `git push` after a quoted `((` and a heredoc with a quote |
+| Random plans | `wiki.py` ticked an example in a code block |
+| Real runs of Mocha, RSpec, CTest | `wiki.py` counted skipped and pending tests as passed |
+| Independent review, with the real RSpec; then the real Jest | `wiki.py` counted a test that **does not exist** as passed, because both tools print the asked name |
+| Random pages and reading | Three small faults with code blocks and code in backticks, in `spec.mjs`, `orient.mjs` and `sync.mjs` |
+| Small faults put into the programs (mutation) | No fault in a program. It showed which behaviour had no test |
+
+Valid small faults that the tests saw, before and after. The samples are not the same, so read this as a direction and not as an exact gain:
+
+| Program | Before | After |
+| --- | --- | --- |
+| `tools/check-setup.mjs` | 26 of 43 | 52 of 60 |
+| `tools/gate.mjs` | 26 of 46 | 65 of 80 |
+| `wiki.py` | 81 of 88 | 51 of 58 |
+
+What we learned:
+
+- **A stand-in repeats the belief of its writer.** Our first RSpec test held one typed line of output. The reviewer ran
+  the real tool with more cases and found the worse fault. The same fault was in Jest, where nobody had looked.
+- **Jest 30 (we ran 30.5.2) hides the names of tests when it sees that an agent runs it.** So the setup page now gives a Jest command that shows them.
+- **The mutation tool is no gate.** Many missed faults change nothing that a user can see. Google, too, filters out
+  mutants that are probably irrelevant to developers (Petrović et al., 2022).
+- **The price:** 35 more tests and about 1 second more (33.6 to 34.7 seconds, middle of three runs, 4 processor cores).
+  Later the owner asked about parallel tests. More test files at the same time (12, not 3) saved about 3.6 seconds (35.4 to 31.8).
+
+Five Sonnet coder agents wrote most of the code (about 603,000 tokens). One Opus reviewer used about 115,000 tokens, and
+one agent that read web pages about 94,000. The tokens of the coordinator were not measured.
+
+What we do not know: how many faults are left, and whether these methods find faults in the project of a student. .NET was not run.
+
+Anthropic's pages that we read ask for checks that an agent can run itself and prefer graders that give the same result each time.
+None of the pages that we read speaks about mutation testing: that choice is ours.
+
 ## What the report must not claim
 
 - That the kit makes agents faster, cheaper or better. Nobody measured it.
@@ -209,6 +249,22 @@ not opened.
   context files helpful for coding agents?* arXiv. https://doi.org/10.48550/arXiv.2602.11988 (only the abstract, first version)
 - Khatri, P. (2026). *Do context files help coding agents? A two-agent ablation study on real repositories*. arXiv.
   https://doi.org/10.48550/arXiv.2607.27250 (only the abstract)
+
+### Opened and read on 2026-12-24, at least in part
+
+- Anthropic. (n.d.). *Best practices for Claude Code*. Claude Code Docs. https://code.claude.com/docs/en/best-practices
+- Anthropic. (2025, November 26). *Effective harnesses for long-running agents*.
+  https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents
+- Anthropic. (2026, January 9). *Demystifying evals for AI agents*.
+  https://www.anthropic.com/engineering/demystifying-evals-for-ai-agents
+- Anthropic. (2026, February 5). *Building a C compiler with a team of parallel Claudes*.
+  https://www.anthropic.com/engineering/building-c-compiler
+- Anthropic. (2026, March 24). *Harness design for long-running application development*.
+  https://www.anthropic.com/engineering/harness-design-long-running-apps
+- Maaz, M., DeVoe, L., Hatfield-Dodds, Z., & Carlini, N. (2025). *Agentic property-based testing: Finding bugs across the Python
+  ecosystem*. arXiv. https://arxiv.org/abs/2510.09907 (only the abstract)
+- Petrović, G., Ivanković, M., Fraser, G., & Just, R. (2022). Practical mutation testing at scale: A view from Google. *IEEE
+  Transactions on Software Engineering, 48*(10), 3900–3912. https://doi.org/10.1109/TSE.2021.3107634 (only the abstract)
 
 ### Not verified: known only from search results
 
