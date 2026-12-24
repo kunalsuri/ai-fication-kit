@@ -21,7 +21,7 @@ you some questions, shows a plan, and does the work after your yes.
 | A form for plans | You can read what the agent will do, and what it did. A clear request needs no extra approval |
 | Rule tests | They fail when somebody breaks a rule |
 | A CI check | A host such as GitHub runs the tests for each change, where the agent does not control them |
-| A summary for each session | `sh .agents/harness.sh start` shows where the work stands: branch, open plan, next step, check result |
+| A summary for each session | `python3 .agents/tools/orient.py` shows where the work stands: branch, open plan, next step, check result |
 | A push gate | A Git hook that stops a push of code that the check did not pass on, for each agent |
 | Checklists for finish and review | An agent follows them before it says "done", and when it reviews a change |
 | A backlog | Open problems, in one place |
@@ -59,6 +59,7 @@ The agent asks you this first. [This page shows both, step by step](docs/small-o
 ## What you need
 
 - **A coding agent** that can read files, edit files and run commands, for example Claude Code. It can cost money.
+- **Python 3.9 or newer:** the programs of the setup are Python. The agent looks for it.
 - **A folder:** your project, or an empty folder for a new one. If you do not use Git yet, the agent offers to start it.
 - **Some time to answer questions.** "I do not know" is a good answer.
 

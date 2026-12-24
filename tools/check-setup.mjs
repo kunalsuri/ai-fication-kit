@@ -16,17 +16,17 @@
  *   rules     Each rule entry has a `Test:` line. At least one has a `Proof:` line in the form of the template.
  *   proof     Each proof text is once in its file. In a new copy, the tool replaces it. The check must then fail, and
  *             its output must name the test.
- *   gate      With .agents/harness.sh: .githooks/pre-push calls `harness.sh gate`. In a copy, all files are committed.
- *             The gate must stop that commit before `sh .agents/harness.sh check` and let it through after. Without
- *             the program, or without a .git folder or `sh`, the tool gives a note.
+ *   gate      With .agents/tools/check.py: .githooks/pre-push calls `check.py gate`. In a copy, all files are
+ *             committed. The gate must stop that commit before `check.py` and let it through after. Without the
+ *             program, or without a .git folder or Python 3.9+, the tool gives a note.
  * The tool never writes into the project. It lists the rules that are only text. Its result line counts the proven
  * rules: "GOOD" does not mean that each entry has a proof.
  *
  * Exit codes: 0 good. 1 a fault. 2 bad usage.
  *
  * Limits:
- * - `gate` calls the program itself. It does not show that Git calls the hook in your clone: `sh .agents/harness.sh start`
- *   says if the gate is on.
+ * - `gate` calls the program itself. It does not show that Git calls the hook in your clone:
+ *   `python3 .agents/tools/orient.py` says if the gate is on.
  * - A rule entry is a `## ` section (or a file in a decisions folder) with a line such as `Said by:`, `Why:`,
  *   `Where:`, `Test:` or `Proof:`. The tool lists other sections and does not check them.
  * - "Names the test" means: the name is in the output, on a line that does not report a pass. The tool knows the
@@ -282,23 +282,32 @@ async function prove(dir, command, { test, file, text, broken }, limit) {
   });
 }
 
+/** The command of a Python 3.9+ on PATH as [program, ...arguments], or null. */
+function findPython() {
+  return [['python3'], ['python'], ['py', '-3']].find(([name, ...rest]) => spawnSync(name,
+    [...rest, '-c', 'import sys; sys.exit(sys.version_info < (3, 9))']).status === 0) ?? null;
+}
+
 /** The push gate must stop a commit before the check and let it through after. Returns { note } or { fault } or {}. */
 async function proveGate(dir, limit) {
-  if (!isFile(join(dir, '.agents', 'harness.sh'))) return { note: 'no .agents/harness.sh, so there is no push gate' };
+  const program = '.agents/tools/check.py';
+  if (!isFile(join(dir, program))) return { note: `no ${program}, so there is no push gate` };
   const hook = join(dir, '.githooks', 'pre-push');
-  const calls = (line) => !/^\s*#/.test(line) && /harness\.sh["']?\s+gate\b/.test(line);
+  const calls = (line) => !/^\s*#/.test(line) && /check\.py["']?\s+gate\b/.test(line);
   if (!isFile(hook) || !read(hook).split('\n').some(calls)) {
-    return { fault: '.githooks/pre-push is missing or does not call "harness.sh gate"' };
+    return { fault: '.githooks/pre-push is missing or does not call "check.py gate"' };
   }
   const git = join(dir, '.git');
   if (!existsSync(git) || !statSync(git).isDirectory()) return { note: 'not run, the project has no .git folder' };
-  if (spawnSync('sh', ['-c', 'exit 0']).error) return { note: 'not run, there is no program sh on PATH' };
+  const python = findPython();
+  if (!python) return { note: 'not run, there is no Python 3.9 or newer on PATH' };
 
   return inCopy(dir, async (copy) => {
     rmSync(join(copy, '.git', 'agent-check'), { force: true });
     const who = { GIT_AUTHOR_NAME: 'check-setup', GIT_AUTHOR_EMAIL: 'check@example.com' };
     const extra = { ...who, GIT_COMMITTER_NAME: who.GIT_AUTHOR_NAME, GIT_COMMITTER_EMAIL: who.GIT_AUTHOR_EMAIL };
-    const run = (program, args, input) => launch(program, args, { cwd: copy, limit, input, extra });
+    const run = (name, args, input) => launch(name, args, { cwd: copy, limit, input, extra });
+    const [py, ...first] = python;
     const quiet = ['-c', `core.hooksPath=${join(copy, '.git', 'no-hooks')}`, '-c', 'commit.gpgsign=false'];
     for (const args of [['add', '-A'], ['commit', '-q', '--allow-empty', '--no-verify', '-m', 'check-setup']]) {
       const done = await run('git', [...quiet, ...args]);
@@ -306,10 +315,10 @@ async function proveGate(dir, limit) {
     }
     const sha = (await run('git', ['rev-parse', 'HEAD'])).output.trim();
     const line = `x ${sha} refs/heads/check-setup-probe ${'0'.repeat(sha.length)}\n`;
-    const gate = () => run('sh', ['.agents/harness.sh', 'gate'], line);
+    const gate = () => run(py, [...first, program, 'gate'], line);
     if ((await gate()).code === 0) return { fault: 'it is open before the check, so it lets untested code through' };
-    const check = await run('sh', ['.agents/harness.sh', 'check']);
-    if (check.code !== 0 || check.late) return { fault: '"sh .agents/harness.sh check" fails on the committed files' };
+    const check = await run(py, [...first, program]);
+    if (check.code !== 0 || check.late) return { fault: `"${python.join(' ')} ${program}" fails on the committed files` };
     const open = await gate();
     if (open.code !== 0) {
       return { fault: `it stays closed after the check. Does the check change files? ${check.output.trim().split('\n').at(-1)}` };

@@ -62,7 +62,7 @@ function pageFaults(page) {
       ['no comparison', body('In ten seconds'), /\| \*\*Small\*\* \| \*\*Full\*\* \|/],
       ['the picture has not each step', wish, /PLAN.*BUILD.*REVIEW.*FINISH.*OWNER.*DELIVER/],
       ['the example is not marked', wish, /invented example/],
-      ['no file trees', body('What is in the folder'), /Small.*Full.*harness\.sh.*loop\.sh|Small.*Full.*loop\.sh.*harness\.sh/],
+      ['no file trees', body('What is in the folder'), /Small.*Full.*check\.py.*loop\.py|Small.*Full.*loop\.py.*check\.py/],
       ['no stops', body('What stops the loop'), /never merges/],
       ['no cost', body('Before you start a loop'), /costs money/],
       ['no limits of the evidence', body('What is not proven'), /Nobody measured/],

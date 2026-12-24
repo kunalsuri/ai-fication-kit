@@ -7,7 +7,7 @@
  *
  * Usage: node tools/run.mjs -k autonomy-setup.test.mjs
  * Exit codes: those of the test runner.
- * Limits: the checks read structure and a few key words. test/harness.test.mjs runs the program. No agent is run.
+ * Limits: the checks read structure and a few key words. test/harness.test.mjs runs the programs. No agent is run.
  */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -34,10 +34,12 @@ function failsOn(faults, changes) {
   for (const [from, to] of changes) assert.notDeepEqual(faults(bad(STARTER, from, to)), [], `${from}`);
 }
 
-const PATHS = ['.agents/harness.sh', '.githooks/pre-push', '.gitattributes', '.claude/settings.json',
+const PATHS = ['.agents/project.json', '.agents/tools/orient.py', '.agents/tools/wiki.py', '.agents/tools/check.py',
+  '.githooks/pre-push', '.gitattributes', '.claude/settings.json',
   '.agents/skills/finish/SKILL.md', '.agents/skills/review/SKILL.md', 'docs/dev/backlog.md', '.github/rulesets/main.json'];
 
-const ALLOWED = ['Bash(sh .agents/harness.sh:*)', 'Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git log:*)',
+const ALLOWED = ['Bash(python3 .agents/tools/orient.py)', 'Bash(python3 .agents/tools/wiki.py:*)',
+  'Bash(python3 .agents/tools/check.py:*)', 'Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git log:*)',
   'Bash(git add:*)', 'Bash(git commit:*)', 'Bash(git switch -c:*)', 'Bash(git push -u origin HEAD)'];
 
 function json(text) {
@@ -50,7 +52,7 @@ function templateFaults(text) {
 
   const settings = json(body(text, '.claude/settings.json'));
   const start = settings?.hooks?.SessionStart?.[0]?.hooks?.[0];
-  if (start?.command !== 'sh "$CLAUDE_PROJECT_DIR/.agents/harness.sh" start' || start.timeout !== 60) {
+  if (start?.command !== 'python3 "$CLAUDE_PROJECT_DIR/.agents/tools/orient.py"' || start.timeout !== 60) {
     faults.push('settings: no start of the program at the start of a session');
   }
   if (String(settings?.permissions?.allow) !== String(ALLOWED)) faults.push('settings: other commands without a question');
@@ -76,12 +78,12 @@ function templateFaults(text) {
     ...faults,
     ...missing([
       ['finish: the order', body(text, '.agents/skills/finish/SKILL.md'),
-        /git diff.*review.*Progress.*done.*backlog.*Commit.*sh \.agents\/harness\.sh check.*Push.*pull request.*CI.*not run/i],
+        /git diff.*review.*Progress.*done.*backlog.*Commit.*python3 \.agents\/tools\/check\.py.*Push.*pull request.*CI.*not run/i],
       ['review: a test that can fail', body(text, '.agents/skills/review/SKILL.md'), /each ticked criterion.*can fail/i],
-      ['backlog: the table', body(text, 'docs/dev/backlog.md'), /\| Problem or idea \| Where \| Found on \| \| --- \|/],
+      ['backlog: the table', body(text, 'docs/dev/backlog.md'), /\| ID \| Status \| Area \| What \| Where \| Found by \| \| --- \|/],
       ['backlog: who decides', body(text, 'docs/dev/backlog.md'), /owner decides which/],
-      ['line ends', body(text, '.gitattributes'), /\*\.sh text eol=lf \.githooks\/\* text eol=lf/],
-      ['the hook calls the gate', body(text, '.githooks/pre-push'), /harness\.sh" gate/],
+      ['line ends', body(text, '.gitattributes'), /\.githooks\/\* text eol=lf \.agents\/tools\/\*\.py text eol=lf/],
+      ['the hook calls the gate', body(text, '.githooks/pre-push'), /tools\/check\.py" gate/],
       ['the plan has a form that start reads', body(text, 'docs/dev/specs/TEMPLATE.md'), /session, starting with `- `/],
     ]),
   ];
@@ -97,17 +99,17 @@ function stepFaults(text) {
     ['step 3: parts can be left out', step(text, 3), /leave out any part/],
     ['step 4: the program is not typed again', step(text, 4), /do not type it again from memory/i],
     ['step 4: the hook is executable', step(text, 4), /git add --chmod=\+x \.githooks\/pre-push/],
-    ['step 4: the gate is on', step(text, 4), /sh \.agents\/harness\.sh start/],
+    ['step 4: the gate is on', step(text, 4), /python3 \.agents\/tools\/orient\.py/],
     ['step 4: without the program', step(text, 4), /leaves out the program.*`AGENTS\.md`.*CI/i],
     ['step 7: the setup file is not in the way', step(text, 7), /info\/exclude/],
     ['step 7: the gate is closed, then open', step(text, 7),
-      /harness\.sh gate.*nonzero.*sh \.agents\/harness\.sh check.*harness\.sh gate.*exit code 0/],
+      /check\.py gate.*nonzero.*python3 \.agents\/tools\/check\.py.*check\.py gate.*exit code 0/],
     ['step 7: the check on the last commit', step(text, 7), /last commit.*push/],
     ['step 7: the ruleset', step(text, 7), /gh api repos\/\{owner\}\/\{repo\}\/rulesets --input \.github\/rulesets\/main\.json/],
     ['step 7: only after a yes', step(text, 7), /only after a yes/i],
     ['step 7: private repository', step(text, 7), /private repository.*not checked/],
     ['step 8: the gate proof', step(text, 8), /push gate/],
-    ['step 8: each clone', step(text, 8), /once in each new clone.*start/],
+    ['step 8: each clone', step(text, 8), /once in each new clone.*orient\.py/],
     ['step 8: backlog', step(text, 8), /backlog/],
   ]);
 }
@@ -119,16 +121,16 @@ function pageFaults(text) {
   return [
     ...(page.split('\n').length < 95 ? [] : ['the page has 95 lines or more']),
     ...missing([
-      ['Go on', page, /\*\*If the owner says "Go on":\*\* run `sh \.agents\/harness\.sh start`, take the next open criterion/],
+      ['Go on', page, /\*\*If the owner says "Go on":\*\* run `python3 \.agents\/tools\/orient\.py`, take the next open criterion/],
       ['Go on without a plan', page, /no open plan, propose one backlog row and ask/],
-      ['session start', part(page, '##', 'Commands'), /`sh \.agents\/harness\.sh start`/],
-      ['before an edit', part(page, '##', 'Commands'), /`sh \.agents\/harness\.sh about <file>`/],
+      ['session start', part(page, '##', 'Commands'), /`python3 \.agents\/tools\/orient\.py`/],
+      ['before an edit', part(page, '##', 'Commands'), /`python3 \.agents\/tools\/wiki\.py about <file>`/],
       ['backlog row', page, /\| `docs\/dev\/backlog\.md` \|/],
       ['finish row', page, /\| `\.agents\/skills\/finish\/SKILL\.md` \|/],
       ['review row', page, /\| `\.agents\/skills\/review\/SKILL\.md` \|/],
       ['the loop uses the skills', part(page, '##', 'The loop'), /4\. \*\*Review\.\*\*.*review skill.*5\. \*\*Deliver\.\*\*.*finish skill/],
       ['never around the gate', rules, /Never go around the push gate/],
-      ['never change the guards', rules, /harness\.sh`?, the hook or the CI file to make something pass/],
+      ['never change the guards', rules, /`\.agents\/tools\/`, `\.agents\/project\.json`, the hook or the CI file to make something pass/],
     ]),
   ];
 }
@@ -150,14 +152,14 @@ test('starter.md has the templates for the program, the hook, the settings, the 
   failsOn(templateFaults, [
     ['### `.githooks/pre-push`', '### the hook'],
     ['Bash(git push -u origin HEAD)', 'Bash(git push:*)'],
-    ['harness.sh\\" start', 'harness.sh\\" stop'],
+    ['orient.py\\"', 'other.py\\"'],
     ['"non_fast_forward"', '"other"'],
     ['15368', '1'],
     ['name: review', 'name: look'],
     [/each ticked criterion/i, 'a criterion'],
-    ['| Problem or idea |', '| Idea |'],
-    ['*.sh text eol=lf', '*.sh text'],
-    ['harness.sh" gate', 'harness.sh" check'],
+    ['| ID | Status | Area |', '| ID | Area |'],
+    ['.githooks/* text eol=lf', '.githooks/* text'],
+    ['check.py" gate', 'check.py" run'],
     [/session, starting with `- `/, 'session'],
   ]);
 });
@@ -171,7 +173,7 @@ test('the steps of starter.md create, prove and explain the new parts', () => {
     [/do\s+not\s+type\s+it\s+again\s+from\s+memory/gi, 'type it'],
     [/--chmod=\+x/g, ''],
     [/info\/exclude/g, 'info'],
-    [/nonzero(?=[^\n]*\n?[^\n]*harness\.sh check)/, 'zero'],
+    [/nonzero(?=[^\n]*\n?[^\n]*tools\/check\.py)/, 'zero'],
     [/only\s+after\s+a\s+yes/gi, 'at once'],
     [/once\s+in\s+each\s+new\s+clone/g, 'once'],
   ]);

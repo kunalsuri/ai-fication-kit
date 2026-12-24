@@ -1,27 +1,25 @@
 // Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved.
 /**
- * The loop of a Full project, `.agents/loop.sh` of starter.md, does what it says: next, run, tick and delivered. The
- * template is filled and run in temporary folders with a real Git. The agent is a small shell script.
+ * The loop of a Full project, `.agents/tools/loop.py` of starter.md, does what it says: next, run and delivered. The
+ * ticks of a plan are `wiki.py spec --write`. The templates are run in temporary folders with a real Git. The agent is
+ * a small shell script.
  *
  * Usage: node tools/run.mjs -k loop.test.mjs
  * Exit codes: those of the test runner.
- * Limits: needs `sh`, `awk` and Git on PATH. No real agent and no network. The signal test does not run on Windows.
+ * Limits: needs `sh`, Git and Python 3.9+ on PATH. No real agent and no network. The signal test does not run on Windows.
  */
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { programs, python, settings } from './helpers/python.mjs';
 import { exec, project } from './helpers/repo.mjs';
-import { fill, parseFullTemplates, parseTemplates, read } from './helpers/starter.mjs';
 
-const STARTER = read('starter.md');
-const CHECK = "the project's own command for all tests and lint; join more than one with &&";
-const RUN_ONE = 'the command that runs one test by name, with the name as "$1"';
-const RUN_AGENT = 'the command that starts one new agent session with the text "$1", for example claude -p "$1" --permission-mode acceptEdits';
-
-const HARNESS = fill(parseTemplates(STARTER).get('.agents/harness.sh').body, [[CHECK, 'true'], ['default branch', 'main']]);
-const loop = (runOne, runAgent) => fill(parseFullTemplates(STARTER).get('.agents/loop.sh').body,
-  [[RUN_ONE, runOne], [RUN_AGENT, runAgent], ['default branch', 'main']]);
+const PY = python();
+const run1 = (dir, tool, args, options = {}) =>
+  exec(PY[0], [...PY.slice(1), `.agents/tools/${tool}.py`, ...args], { cwd: dir, ...options });
+/** An agent command that runs a shell script with the prompt as "$1". */
+const shell = (script) => ['sh', '-c', script, 'agent', '{prompt}'];
 
 /** The fake test tool: the test "x" passes when the file built/x exists. */
 const TESTS = `if [ -f "built/$1" ]; then echo "ok 1 - $1"; else echo "not ok 1 - $1"; exit 1; fi\n`;
@@ -32,20 +30,21 @@ const plan = (status, ...rows) => `# Spec\n\nStatus: ${status}\n\n## Criteria\n\
 const open = (name, text = 'It works') => `- [ ] ${text} (test: ${name})`;
 const done = (name) => `- [x] It works (test: ${name})`;
 
-function setup(t, { files = {}, runOne = 'sh ./tests.sh "$1"', runAgent = 'true', branch = 'work/a' } = {}) {
+function setup(t, { files = {}, oneTest = ['sh', './tests.sh', '{name}'], agent = shell('true'), branch = 'work/a' } = {}) {
   const p = project(t, { files: {
-    '.agents/harness.sh': HARNESS, '.agents/loop.sh': loop(runOne, runAgent), 'tests.sh': TESTS,
+    ...programs(true), '.agents/project.json': settings({ check: 'true', one_test: oneTest, agent }), 'tests.sh': TESTS,
     'docs/dev/specs/TEMPLATE.md': plan('approved', open('never')), 'docs/dev/specs/README.md': '# Specs\n', ...files,
   } });
   if (branch !== 'main') p.git('switch', '-q', '-c', branch);
-  const run = (...args) => exec('sh', ['.agents/loop.sh', ...args], { cwd: p.dir });
+  const run = (...args) => run1(p.dir, 'loop', args);
+  const tick = (name, ...more) => run1(p.dir, 'wiki', ['spec', name, ...(more.length ? more : ['--write'])]);
   const next = () => {
     const d = run('next');
     assert.equal(d.code, 0, d.out + d.err);
     assert.equal(d.out.split('\n').length, 2, `not exactly one line: ${d.out}`);
     return d.out.trimEnd();
   };
-  return { ...p, run, next };
+  return { ...p, run, tick, next };
 }
 
 const last = (d) => d.out.trimEnd().split('\n').at(-1);
@@ -97,9 +96,9 @@ test('next says DELIVER for commits that the default branch does not have, one t
   assert.equal(p.next(), 'DELIVER');
   const early = p.run('delivered');
   assert.notEqual(early.code, 0, 'delivered without a passed check');
-  assert.match(early.out + early.err, /harness\.sh check/);
+  assert.match(early.out + early.err, /check\.py/);
   assert.equal(p.next(), 'DELIVER');
-  assert.equal(exec('sh', ['.agents/harness.sh', 'check'], { cwd: p.dir }).code, 0);
+  assert.equal(run1(p.dir, 'check', []).code, 0);
   assert.equal(p.run('delivered').code, 0);
   assert.match(p.next(), /^OWNER/);
   rmSync(join(p.dir, 'docs/dev/roadmap.md'));
@@ -118,19 +117,19 @@ case $line in
     sed 's/| - |$/| export.md |/' docs/dev/roadmap.md >r && mv r docs/dev/roadmap.md ;;
   'BUILD '*)
     name=\${line##*test: }; name=\${name%)}
-    mkdir -p built && echo x >"built/$name" && sh .agents/loop.sh tick export >/dev/null ;;
+    mkdir -p built && echo x >"built/$name" && ${PY.join(' ')} .agents/tools/wiki.py spec export --write >/dev/null ;;
   'REVIEW '*) echo 'Review: passed' >>$spec ;;
   'FINISH '*)
     sed 's/^Status: approved/Status: done/' $spec >s && mv s $spec
     sed 's/| approved |/| done |/' docs/dev/roadmap.md >r && mv r docs/dev/roadmap.md ;;
-  DELIVER) sh .agents/harness.sh check >/dev/null && sh .agents/loop.sh delivered; exit ;;
+  DELIVER) ${PY.join(' ')} .agents/tools/check.py >/dev/null && ${PY.join(' ')} .agents/tools/loop.py delivered; exit ;;
   *) exit 9 ;;
 esac
 git add -A && git commit -q -m "$line"
 `;
 
 test('run goes from an approved roadmap row to DONE, one session for each step', (t) => {
-  const p = setup(t, { runAgent: 'sh ./agent.sh "$1"', files: {
+  const p = setup(t, { agent: ['sh', './agent.sh', '{prompt}'], files: {
     'agent.sh': AGENT, 'docs/dev/roadmap.md': roadmap('Export | a file | approved | - '),
   } });
   const d = p.run('run');
@@ -162,20 +161,20 @@ test('run stops for each reason, says the reason and the number of rounds', (t) 
   const asks = stops({ files: { [`${P}/a.md`]: plan('blocked: which tax?') } }, 3, /OWNER.*Rounds run: 0$/);
   assert.match(asks.out, /which tax\?/);
   stops({ files: {} }, 0, /DONE.*Rounds run: 0$/);
-  stops({ runAgent: 'echo x >>more.txt && git add -A && git commit -q -m more' }, 4, /limit.*Rounds run: 2$/, '2');
+  stops({ agent: shell('echo x >>more.txt && git add -A && git commit -q -m more') }, 4, /limit.*Rounds run: 2$/, '2');
   stops({}, 5, /no change.*Rounds run: 2$/);
-  stops({ runAgent: 'false' }, 6, /fail.*Rounds run: 2$/);
-  stops({ runAgent: 'echo x >>more.txt && git add -A && git commit -q -m more && exit 1' }, 6, /fail.*Rounds run: 2$/);
-  stops({ runAgent: 'exit 1' }, 6, /fail.*Rounds run: 2$/);
+  stops({ agent: shell('false') }, 6, /fail.*Rounds run: 2$/);
+  stops({ agent: shell('echo x >>more.txt && git add -A && git commit -q -m more && exit 1') }, 6, /fail.*Rounds run: 2$/);
+  stops({ agent: shell('exit 1') }, 6, /fail.*Rounds run: 2$/);
   stops({ files: { ...WORK, '.agents/STOP': '' } }, 7, /STOP.*Rounds run: 0$/);
-  stops({ runAgent: 'echo >.agents/STOP' }, 7, /STOP.*Rounds run: 1$/);
+  stops({ agent: shell('echo >.agents/STOP') }, 7, /STOP.*Rounds run: 1$/);
   // The agent gets no input.
-  const p = setup(t, { files: WORK, runAgent: 'cat >>taken.txt' });
-  exec('sh', ['.agents/loop.sh', 'run'], { cwd: p.dir, input: 'text that the agent must not see\n' });
+  const p = setup(t, { files: WORK, agent: shell('cat >>taken.txt') });
+  run1(p.dir, 'loop', ['run'], { input: 'text that the agent must not see\n' });
   assert.equal(readFileSync(join(p.dir, 'taken.txt'), 'utf8'), '');
 });
 
-test('run never runs on the default branch, and needs harness.sh, a right number and no other loop', (t) => {
+test('run never runs on the default branch, and needs an agent, a right number and no other loop', (t) => {
   const refuses = (p, text, ...args) => {
     const d = p.run('run', ...args);
     assert.equal(d.code, 2, d.out + d.err);
@@ -184,9 +183,7 @@ test('run never runs on the default branch, and needs harness.sh, a right number
     assert.ok(!existsSync(join(p.dir, '.git/agent-loop.log')), 'a session started');
   };
   refuses(setup(t, { files: WORK, branch: 'main' }), /git switch -c work\//);
-  const bare = setup(t, { files: WORK });
-  rmSync(join(bare.dir, '.agents/harness.sh'));
-  refuses(bare, /harness\.sh/);
+  refuses(setup(t, { files: WORK, agent: [] }), /no "agent" command/);
   for (const rounds of ['0', 'x', '-1', '1.5']) refuses(setup(t, { files: WORK }), /rounds/, rounds);
   const busy = setup(t, { files: WORK });
   mkdirSync(join(busy.dir, '.git/agent-loop.lock'));
@@ -194,10 +191,18 @@ test('run never runs on the default branch, and needs harness.sh, a right number
   assert.ok(existsSync(join(busy.dir, '.git/agent-loop.lock')), 'the lock of the other loop is gone');
 });
 
+test('an agent program that does not exist counts as a failed round', (t) => {
+  const p = setup(t, { files: WORK, agent: ['no-such-agent-program', '{prompt}'] });
+  const d = p.run('run');
+  assert.equal(d.code, 6, d.out + d.err);
+  assert.match(d.out, /cannot start the agent/);
+  assert.match(last(d), /Rounds run: 2$/);
+  gone(p);
+});
+
 test('a stop signal ends the loop and removes the lock', { skip: process.platform === 'win32' && 'no signals' }, (t) => {
-  // An agent that gets Ctrl-C ends with 130. Some shells then tell the loop nothing else.
-  for (const stop of ['kill -INT $$; exit 130', 'kill -TERM $$']) {
-    const p = setup(t, { files: WORK, runAgent: `echo x >>.git/count; ${stop}` });
+  for (const stop of ['kill -INT $PPID; sleep 1', 'kill -TERM $PPID; sleep 1', 'exit 130']) {
+    const p = setup(t, { files: WORK, agent: shell(`echo x >>.git/count; ${stop}`) });
     const d = p.run('run');
     assert.equal(d.code, 130, d.out + d.err);
     assert.match(last(d), /stopped.*Rounds run/);
@@ -206,16 +211,19 @@ test('a stop signal ends the loop and removes the lock', { skip: process.platfor
   }
 });
 
-test('any other word gives the usage and exit code 2', (t) => {
+test('a wrong word gives the usage and exit code 2', (t) => {
   const p = setup(t);
-  for (const args of [[], ['nxt'], ['tick'], ['tick', 'nothing']]) {
+  for (const args of [[], ['nxt'], ['tick', 'a'], ['run', '1', '2']]) {
     const d = p.run(...args);
     assert.equal(d.code, 2, `${args}`);
-    assert.match(d.err, /usage|no such plan/i);
+    assert.match(d.err, /usage/i);
   }
+  const none = p.tick('nothing');
+  assert.equal(none.code, 2);
+  assert.match(none.err, /no such plan/);
 });
 
-test('tick ticks only a criterion whose test ran and passed', (t) => {
+test('spec --write ticks only a criterion whose test ran and passed, and unticks one that does not', (t) => {
   // The fake tool prints the lines of the file out/<first word of the name>, and fails for the name "bad".
   const tool = 'case $1 in bad) echo "not ok - bad"; exit 1 ;; esac\ncat "out/${1%% *}" 2>/dev/null; true\n';
   const outputs = {
@@ -225,40 +233,44 @@ test('tick ticks only a criterion whose test ran and passed', (t) => {
   };
   const names = ['good', 'bad', 'gone', 'skipped x', 'later', 'py', 'part', 'echo', 'skips empty rows', 'color'];
   for (const eol of ['\n', '\r\n']) {
-    const text = plan('approved', ...names.map((n) => open(n)), '- [ ] No name', '- [x] Old (test: gone)');
+    const text = plan('approved', ...names.map((n) => open(n)), '- [ ] No name', '- [x] Old (test: gone)',
+      '- [x] Broke (test: bad)', '- [x] Kept (test: good)', '- [x] By hand (owner reads)');
     const p = setup(t, { files: {
       'tests.sh': tool, [`${P}/a.md`]: text.replaceAll('\n', eol),
       ...Object.fromEntries(Object.entries(outputs).map(([k, v]) => [`out/${k}`, `${v}\n`])),
     } });
-    const d = p.run('tick', `${P}/a.md`);
+    const look = p.tick(`${P}/a.md`, '--');
+    assert.equal(look.code, 1, look.out + look.err);
+    assert.equal(readFileSync(join(p.dir, P, 'a.md'), 'utf8'), text.replaceAll('\n', eol), 'changed without --write');
+    const d = p.tick(`${P}/a.md`);
     assert.equal(d.code, 1, d.out + d.err);
-    for (const line of [/^passed: good$/m, /^FAILED: bad$/m, /^did not run: gone$/m, /^did not run: skipped x$/m, /^did not run: later$/m,
-      /^passed: py$/m, /^did not run: part$/m, /^did not run: echo$/m, /^passed: skips empty rows$/m, /^passed: color$/m,
-      /^no test named: No name$/m]) assert.match(d.out, line);
-    let want = text;
+    for (const line of [/^pass  good$/m, /^FAIL  bad$/m, /^did not run  gone$/m, /^did not run  skipped x$/m,
+      /^did not run  later$/m, /^pass  py$/m, /^did not run  part$/m, /^did not run  echo$/m, /^pass  skips empty rows$/m,
+      /^pass  color$/m, /^no test named  No name$/m]) assert.match(d.out, line);
+    let want = text.replace('[x] Old', '[ ] Old').replace('[x] Broke', '[ ] Broke');
     for (const name of ['good', 'py', 'skips empty rows', 'color']) want = want.replace(`[ ] It works (test: ${name})`, `[x] It works (test: ${name})`);
     assert.equal(readFileSync(join(p.dir, P, 'a.md'), 'utf8'), want.replaceAll('\n', eol));
   }
 });
 
-test('tick takes a name with spaces, quotes and signs as plain text', (t) => {
+test('spec --write takes a name with spaces, quotes and signs as plain text', (t) => {
   const names = ['adds "two" and \'one\'', 'a/b [c] & d\\n e', 'f (g) *', 'sum is $HOME; `id`', 'hash # one'];
-  const p = setup(t, { runOne: `printf 'ok 1 - %s\\n' "$1" | sed 's/#/\\\\#/'`, files: {
+  const p = setup(t, { oneTest: ['sh', '-c', `printf 'ok 1 - %s\\n' "$1" | sed 's/#/\\\\#/'`, 't', '{name}'], files: {
     [`${P}/a.md`]: plan('approved', ...names.map((n) => open(n))),
   } });
-  const d = p.run('tick', 'a.md');
+  const d = p.tick('a.md');
   assert.equal(d.code, 0, d.out + d.err);
-  assert.equal(d.out.split('\n').filter((l) => l.startsWith('passed: ')).length, names.length, d.out);
+  assert.equal(d.out.split('\n').filter((l) => l.startsWith('pass  ')).length, names.length, d.out);
   assert.equal(readFileSync(join(p.dir, P, 'a.md'), 'utf8'), plan('approved', ...names.map((n) => `- [x] It works (test: ${n})`)));
 });
 
-test('tick runs a real test tool: node runs the named test, and a run of nothing is no pass', (t) => {
-  const p = setup(t, { runOne: 'node --test --test-name-pattern "$1"', files: {
+test('spec --write runs a real test tool: node runs the named test, and a run of nothing is no pass', (t) => {
+  const p = setup(t, { oneTest: ['node', '--test', '--test-name-pattern={name}'], files: {
     'a.test.mjs': "import { test } from 'node:test';\ntest('adds two numbers', () => {});\n"
       + "test('not ready', { skip: true }, () => {});\ntest('wrong sum', () => { throw new Error('x'); });\n",
     [`${P}/a.md`]: plan('approved', open('adds two numbers'), open('not ready'), open('wrong sum'), open('no such test')),
   } });
-  const d = p.run('tick', 'a');
+  const d = p.tick('a');
   assert.equal(d.code, 1, d.out + d.err);
-  assert.equal(d.out, 'passed: adds two numbers\ndid not run: not ready\nFAILED: wrong sum\ndid not run: no such test\n');
+  assert.equal(d.out, 'pass  adds two numbers\ndid not run  not ready\nFAIL  wrong sum\ndid not run  no such test\n');
 });

@@ -87,10 +87,10 @@ The setup:
 
 Python and the rest of the Launchpad structure:
 
-- [ ] The programs are Python, standard library only, have no `[[FILL`, and do what the shell programs did (test: loop.test.mjs)
-- [ ] `check.py` records a commit that passed, and the push hook stops one that did not (test: harness.test.mjs)
-- [ ] One command takes all programs of the chosen size out of `starter.md`, byte for byte (test: programs.test.mjs)
-- [ ] The filled templates of Full have each part of the table above, and `wiki.py lint` checks `D-nn` and the links from the index (test: full-setup.test.mjs)
+- [x] The programs are Python, standard library only, have no `[[FILL`, and do what the shell programs did (test: loop.test.mjs)
+- [x] `check.py` records a commit that passed, and the push hook stops one that did not (test: harness.test.mjs)
+- [x] One command takes all programs of the chosen size out of `starter.md`, byte for byte (test: programs.test.mjs)
+- [x] The filled templates of Full have each part of the table above, and `wiki.py lint` checks `D-nn` and the links from the index (test: full-setup.test.mjs)
 
 The proof:
 

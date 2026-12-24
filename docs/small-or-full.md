@@ -38,7 +38,7 @@ The orange steps need Lina. Three tasks: Lina writes three times and merges thre
 
 ```mermaid
 flowchart TD
-  L([Lina approves the roadmap:<br/>3 features]):::person --> N{loop.sh next:<br/>what is the next step?}
+  L([Lina approves the roadmap:<br/>3 features]):::person --> N{loop.py next:<br/>what is the next step?}
   N -->|PLAN| P[New session writes<br/>the plan of a feature]
   N -->|BUILD| B[New session builds one criterion:<br/>test, code, check]
   N -->|REVIEW| R[New session, not the writer,<br/>looks for faults]
@@ -56,7 +56,7 @@ flowchart TD
 The orange steps need Lina. Three features: Lina approves once and merges once. The steps between them need no person. This is what she sees:
 
 ```text
-$ sh .agents/loop.sh run 20
+$ python3 .agents/tools/loop.py run 20
 round 1   PLAN    average for each student
 round 2   BUILD   average.md: an absence counts as 0
 round 3   BUILD   average.md: a mark that is not a number gives a clear message
@@ -74,19 +74,22 @@ This text is an invented example. Your steps and their number will be different.
 ```text
 Small                                   Full: all of Small, and
 
-AGENTS.md            start page         .agents/loop.sh           the loop: next step, run, ticks, wiki check
-CLAUDE.md                               .agents/README.md         what is in this folder
-.agents/                                .agents/rules/            rules for each area of the code
-  harness.sh         start, check, gate .agents/reference/        why the rules exist, testing, CI
-  skills/finish/     before "done"      .agents/skills/loop/      what to do in each kind of step
-  skills/review/     how to review      .agents/skills/wiki-lint/ how to repair the wiki
-.githooks/pre-push   the push gate      docs/dev/
-.claude/settings.json                     README.md, index.md     how the memory works, where to begin
-                                          wiki/                   one page for each important part
-docs/dev/                                 roadmap.md              the features, and which ones you approved
-  decisions.md       what you said        features.md             what the program can do, and where
-  backlog.md         open problems        layout.md               the map of the files
-  specs/             plans                log.md                  one line for each event
+AGENTS.md            start page         .agents/tools/loop.py       the loop: next step, run, delivered
+CLAUDE.md                               .agents/README.md           what is in this folder
+.agents/                                .agents/rules/              rules for each area of the code
+  project.json       facts for programs .agents/reference/          project, method, golden rules, testing, CI
+  tools/             the programs:      .agents/skills/loop/        what to do in each kind of step
+    orient.py        session start      .agents/skills/ledger-pass/ writes the memory at the end
+    wiki.py          about, lint, ticks .agents/skills/wiki-lint/   how to repair the wiki
+    check.py         check, push gate   docs/dev/
+  skills/finish/     before "done"        README.md, index.md       how the memory works, where to begin
+  skills/review/     how to review        wiki/                     one page for each important part
+.githooks/pre-push   the push gate        roadmap.md                the features, and which ones you approved
+.claude/settings.json                     features.md               what the program can do, and where
+docs/dev/                                 layout.md                 the map of the files
+  decisions.md       what you said        log.md                    one line for each event
+  backlog.md         open problems        specs/README.md           how plans work
+  specs/             plans              .github/pull_request_template.md
 tests for your rules
 .github/             CI and ruleset
 ```
@@ -108,8 +111,8 @@ It never works on your default branch, and it never merges.
 
 ## Before you start a loop
 
-1. **It costs money without asking again.** Each round is a new paid session. Begin with `sh .agents/loop.sh run 3` and look at
-   your bill.
+1. **It costs money without asking again.** Each round is a new paid session. Begin with
+   `python3 .agents/tools/loop.py run 3` and look at your bill.
 2. **Nobody watches it.** Run it in a container, a virtual machine or a cloud session, without your passwords.
 3. **The list decides the quality.** For each feature, write how you would notice that it works.
 4. **Read before you merge.** You see one large change and not three small ones. The plans and the log help you.

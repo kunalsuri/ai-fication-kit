@@ -6,6 +6,7 @@ rest. If words such as commit or pull request are new to you, begin with the [st
 
 ## Before you start
 
+- Python 3.9 or newer is on your computer. The programs of the setup are Python.
 - If your project is in Git, all changes are committed. If it is not, the agent offers to start Git. An empty folder is fine too.
 - Your agent can read files, edit files and run commands. If it works without supervision, use a container or a cloud session
   without your passwords.
@@ -83,7 +84,7 @@ that has a proof, and expects a red test each time. It also tries the push gate:
 
 ## 5. Work with it
 
-At the start of a session the agent runs `sh .agents/harness.sh start`. To continue the open plan, write `Go on`.
+At the start of a session the agent runs `python3 .agents/tools/orient.py`. To continue the open plan, write `Go on`.
 
 For each new piece of work, write to your agent:
 

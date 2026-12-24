@@ -45,7 +45,7 @@ Start with two or three facts. You can add more when you need them.
 **You keep two decisions:** you say what you want, and you merge. Between them the agent can work alone. It stops and asks if it
 must guess, if the request breaks a decision, or for a point on the stop list in `AGENTS.md`.
 
-**To continue**, write `Go on`. The agent runs `sh .agents/harness.sh start`, which shows the open plan, the next step and
+**To continue**, write `Go on`. The agent runs `python3 .agents/tools/orient.py`, which shows the open plan, the next step and
 whether the check passed, and continues from there.
 
 **When a rule test fails** in later work, do not let the agent change the test. Either the change is wrong, or the rule is old. If
@@ -63,9 +63,9 @@ The push gate is a Git hook, so it works for each agent and for you. It stops a 
 code, when the push changes the default branch, and when it replaces commits. The first push of the default branch to an empty
 host works.
 
-- **"The check did not pass on this commit":** commit all changes, run `sh .agents/harness.sh check`, then push again.
+- **"The check did not pass on this commit":** commit all changes, run `python3 .agents/tools/check.py`, then push again.
 - **You merge on the host.** The gate also stops your own direct push to the default branch.
-- **A new clone:** `sh .agents/harness.sh start` turns the gate on. It never replaces hooks that the project has, and then says
+- **A new clone:** `python3 .agents/tools/orient.py` turns the gate on. It never replaces hooks that the project has, and then says
   that the gate is off.
 - **It is a help, not a wall.** `git push --no-verify` goes around it. So import the ruleset.
 

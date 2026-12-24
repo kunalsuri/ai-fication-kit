@@ -27,7 +27,7 @@ somebody breaks it. You decide two things: what you want, and what goes into the
 
 ## Exercise: a rule that the agent cannot see
 
-You need Git 2.28 or newer, Node 22 or newer, and a coding agent. The invoice program is a small invented project. One of its rules is not in the code.
+You need Git 2.28 or newer, Node 22 or newer, Python 3.9 or newer, and a coding agent. The invoice program is a small invented project. One of its rules is not in the code.
 
 ### 1. Make two copies
 
@@ -135,13 +135,13 @@ The agent asks you this first. For the exercise, take Small. For a project of so
 
 ## What the setup adds for autonomous work
 
-- **`Go on`:** a new session does not remember the old one. It runs `sh .agents/harness.sh start`, which shows the open plan, the
+- **`Go on`:** a new session does not remember the old one. It runs `python3 .agents/tools/orient.py`, which shows the open plan, the
   next step and whether the check passed. So two words are enough.
 - **The push gate:** a Git hook. It stops a push of code that the check did not pass on, and a push that changes the default
   branch. It applies to you too. You merge on GitHub.
-- **"The check did not pass on this commit":** commit your changes, run `sh .agents/harness.sh check`, correct what fails, and push
+- **"The check did not pass on this commit":** commit your changes, run `python3 .agents/tools/check.py`, correct what fails, and push
   again.
-- **On Windows,** type commands that begin with `sh` in Git Bash, which comes with Git. PowerShell may not know `sh`.
+- **On Windows,** `python3` may not work. Type `python` or `py -3` in its place. The push gate needs no other step.
 - **It is a help, not a wall.** A person or an agent can switch it off. So import the ruleset file on GitHub.
 - **Commands without a question:** `.claude/settings.json` lists what Claude Code may run without asking you. The plan of the
   setup shows these commands. Read them before you approve.
@@ -178,7 +178,7 @@ new session for each new task, and stop the agent when it tries the same thing a
 | The agent cannot download `starter.md` | Copy [the file](../starter.md) into your folder yourself and give the same message |
 | The agent changes files before you approved the plan | Stop it. Write: "Undo your changes. Go back to step 3 of starter.md" |
 | You do not understand a question | Write: "Explain this in simple words, with an example from my project" |
-| "The check did not pass on this commit" | Commit, run `sh .agents/harness.sh check`, then push again |
+| "The check did not pass on this commit" | Commit, run `python3 .agents/tools/check.py`, then push again |
 | The check is red | Write: "Explain why it fails. Do not change the test" |
 | You want to go back | Write: "Show me the commits. How do I go back without losing work?" Read the answer before you say yes |
 
