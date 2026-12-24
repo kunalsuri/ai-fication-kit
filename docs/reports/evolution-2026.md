@@ -217,6 +217,7 @@ What we learned:
 - **The mutation tool is no gate.** Many missed faults change nothing that a user can see. Google, too, filters out
   mutants that are probably irrelevant to developers (Petrović et al., 2022).
 - **The price:** 35 more tests and about 1 second more (33.6 to 34.7 seconds, middle of three runs, 4 processor cores).
+  Later the owner asked about parallel tests. More test files at the same time (12, not 3) saved about 3.6 seconds (35.4 to 31.8).
 
 Five Sonnet coder agents wrote most of the code (about 603,000 tokens). One Opus reviewer used about 115,000 tokens, and
 one agent that read web pages about 94,000. The tokens of the coordinator were not measured.

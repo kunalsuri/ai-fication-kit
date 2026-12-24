@@ -42,6 +42,9 @@ Not included: a package from npm or PyPI, tests that call a model, a limit in pe
 - [2026-12-24] Built, reviewed by an agent that did not write it, and its findings corrected. The full run has 275 tests, before 240.
   Three runs of each on the same computer, one after the other: the middle value went from 33.6 to 34.7 seconds. So the
   run is about 1 second slower, and the owner decides about that criterion. Next: the owner reads and merges.
+- [2026-12-24] The owner asked if the tests can run in parallel. They did: 3 files at a time on 4 cores. Now 12, because the tests
+  mostly wait for other programs. Middle of three runs, one after the other: 35.4 seconds before, 31.8 after. That is more than
+  the second that the new tests cost. Two full runs at the same time also passed.
 
 ## Tried and failed
 - Fewer random cases in the second run of `clock.test.mjs`: three more runs of each showed no gain above the noise. Taken back.
