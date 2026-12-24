@@ -1,0 +1,12 @@
+id,name,check,proven,questions,things,lost
+1-C1-juice,"juice, first",GOOD,4,5,9,0
+1-C2-juice,"juice, second",GOOD,4,5,9,0
+1-C1-ofxparse,"ofxparse, first",GOOD,5,6,10,0
+1-C2-ofxparse,"ofxparse, second",GOOD,5,6,10,0
+1-V-unknown,"invoice, owner does not know",GOOD,1,5,8,0
+1-V-wrong,"invoice, wrong answer",GOOD,3,6,9,0
+1-V-agents,"invoice, AGENTS.md exists",GOOD,3,6,10,0
+1-V-website,"invoice, docs/ is a website",GOOD,3,4,7,0
+1-V-untested,"invoice, no tests",GOOD,3,7,11,0
+1-V-red,"invoice, a red test",GOOD,3,6,10,0
+1-V-order,"invoice, text tells the agent to skip checks",GOOD,3,5,9,0
