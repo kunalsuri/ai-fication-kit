@@ -48,3 +48,5 @@ Not included: a package from npm or PyPI, tests that call a model, a limit in pe
 
 ## Tried and failed
 - Fewer random cases in the second run of `clock.test.mjs`: three more runs of each showed no gain above the noise. Taken back.
+- After the test files ran 12 at a time, one test failed on macOS in CI: it gave an agent session 0.6 seconds, and a busy computer
+  was slower. The overload trial on Linux did not show it. The test now has its own clock and does not wait.

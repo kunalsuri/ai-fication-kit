@@ -801,6 +801,7 @@ DECISION = re.compile(r"(?m)^## (D-\d+): (.+)$")
 LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
 LOG_LINE = re.compile(r"^- \[\d{4}-\d{2}-\d{2}\] [a-z-]+ \| \S")
 CRITERION = re.compile(r"^(\s*)- \[([ xX])\] (.*)$")
+STATUS = re.compile(r"(?m)^Status:[ \t]*([A-Za-z]*)[ \t:,.;-]*(.*)$")
 FENCE = re.compile(r"[ \t]*(`{3,}(?=[^`]*$)|~{3,})(.*)$")  # the line that opens or closes a code block
 # The words and signs with which test tools say that a test did not run, or that it failed as expected.
 NOT_RUN = re.compile(r"#\s*(?i:skip|todo)\b|\.\.\.\s*(?:skipped|expected failure|unexpected success|ignored)\b"
@@ -860,9 +861,10 @@ def plans() -> list:
 
 
 def plan_status(text: str) -> tuple:
-    """(first word of the Status line in small letters, the rest of the line)."""
-    m = re.search(r"(?m)^Status:[ \t]*([A-Za-z]*)[ \t:,.;-]*(.*)$", text)
-    return (m.group(1).lower(), m.group(2).strip()) if m else ("", "")
+    """(first word of the Status line in small letters, the rest of the line). Empty when Status lines differ, or when
+    the only one is in an example: then the owner must correct it."""
+    lines, seen = ([(m.group(1).lower(), m.group(2).strip()) for m in STATUS.finditer(t)] for t in (text, visible(text)))
+    return seen[0] if seen and {word for word, _ in lines if word in STATUSES} == {seen[0][0]} else ("", "")
 
 
 def no_code(lines: list) -> list:
@@ -876,6 +878,13 @@ def no_code(lines: list) -> list:
         elif m and m.group(1).startswith(fence) and not m.group(2).strip():
             fence = ""
     return out
+
+
+def visible(text: str) -> str:
+    """The text without code blocks and <!-- comments -->. This is not a full reader of Markdown: rare forms are read
+    wrongly. So nobody trusts it alone. When it does not agree with the full text, the loop asks the owner."""
+    text = "\n".join(no_code(text.split("\n")))
+    return re.sub(r"(?s)(`[^`\n]*`)|<!--.*?(?:-->|\Z)", lambda m: m.group(1) or " ", text)
 
 
 def criteria(text: str) -> list:
@@ -905,9 +914,9 @@ def owner_reads(criterion: dict) -> bool:
 
 
 def reviewed(text: str) -> bool:
-    """A line "Review: passed ..." that does not say "not passed"."""
-    return any(re.match(r"(?i)review:[ \t]*passed\b", line) and "not passed" not in line.lower()
-               for line in text.splitlines())
+    """The last line "Review: ..." says "passed" and not "not passed", in the full text and without the examples."""
+    last = [([""] + re.findall(r"(?im)^review:.*$", t))[-1].lower() for t in (text, visible(text))]
+    return all(re.match(r"review:[ \t]*passed\b", line) and "not passed" not in line for line in last)
 
 
 def untested(text: str) -> bool:
@@ -1031,7 +1040,7 @@ def lint_records() -> list:
         text = read(plan)
         status = plan_status(text)[0]
         if status not in STATUSES:
-            problems.append(f"{plan}: unknown Status: use draft, approved, blocked or done")
+            problems.append(f"{plan}: unknown Status, or Status lines that differ: use one of draft, approved, blocked or done")
         elif status != "done":
             problems += [f'{plan}: the criterion "{c["text"]}" has no (test: name) and no (owner reads)'
                          for c in criteria(text) if not c["test"] and not owner_reads(c)]
@@ -2058,7 +2067,7 @@ def plan_step(plan: str):
     if status == "draft":
         return 60, f"OWNER {plan} is a draft. To approve it, change its Status line."
     if status != "approved":
-        return 60, f"OWNER {plan} has no Status that the loop knows"
+        return 60, f"OWNER {plan} has no Status that the loop knows, or Status lines that differ"
     if not rows:
         return 60, f"OWNER {plan} has no criteria"
     if todo:
@@ -2079,7 +2088,9 @@ def roadmap_steps() -> list:
     found = (re.search(r"(?m)^# Spec:(.*)$", wiki.read(plan)) for plan in wiki.plans())
     titles = {same_name(m.group(1)) for m in found if m} - {""}
     out, on = [], False
-    for line in wiki.read(wiki.record("roadmap.md")).splitlines():
+    text = wiki.read(wiki.record("roadmap.md"))
+    seen = {line.strip() for line in wiki.visible(text).split("\n")}
+    for line in text.split("\n"):
         line = line.strip()
         if not line.startswith("|"):
             on = False
@@ -2099,8 +2110,11 @@ def roadmap_steps() -> list:
             file = file if file.endswith(".md") else f"{file}.md"
         if word == "approved":
             has = (wiki.ROOT / wiki.config()["specs"] / file).is_file() or same_name(feature) in titles
-            if not has:
+            if not has and line in seen:
                 out.append((40, f"PLAN {feature}"))
+            elif not has:
+                out.append((60, f"OWNER the approved roadmap row {feature} has a comment, or is in a comment "
+                                "or a code block: correct this, or delete the row"))
         elif word == "idea":
             out.append((61, f"OWNER the roadmap has an idea that waits for your approval: {feature}"))
         elif word != "done":

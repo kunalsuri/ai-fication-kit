@@ -154,11 +154,21 @@ test('run first tests that the agent can run commands, one time for each agent c
 });
 
 test('one agent session has a time limit, and its programs end with it', { skip: process.platform === 'win32' && 'POSIX test' }, (t) => {
-  const p = setup(t, { files: WORK, config: { minutes: 0.01 },
-    agent: shell('sleep 30 & echo $! >>.git/children; wait') });
-  const d = p.run('run');
+  // The clock of the loop jumps one hour each time the agent has started its program. So nothing waits, and a slow
+  // computer changes nothing.
+  const clock = `import pathlib, sys
+sys.path.insert(0, ".agents/tools")
+import loop
+started = pathlib.Path(".git/children")
+loop.time.monotonic = lambda: 3600.0 * (len(started.read_text().splitlines()) if started.exists() else 0)
+sys.exit(loop.main(["run"]))
+`;
+  // Without output, a program that is left cannot keep this test waiting: the test fails.
+  const p = setup(t, { files: WORK, config: { minutes: 59 },
+    agent: shell('exec >/dev/null 2>&1; sleep 30 & echo $! >>.git/children; wait') });
+  const d = exec(PY[0], [...PY.slice(1), '-c', clock], { cwd: p.dir });
   assert.equal(d.code, 6, d.out + d.err);
-  assert.match(d.out, /time limit of 0\.01 minutes/);
+  assert.match(d.out, /time limit of 59 minutes/);
   assert.match(last(d), /Rounds run: 2$/);
   for (const pid of readFileSync(join(p.dir, '.git/children'), 'utf8').trim().split('\n')) {
     assert.notEqual(exec('sh', ['-c', `ps -o stat= -p ${pid} | grep -v Z`]).code, 0, `program ${pid} still runs`);

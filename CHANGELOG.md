@@ -32,6 +32,9 @@ down, and turns the important ones into tests that were seen to fail.
 ### Fixed
 - `wiki.py` ticked a criterion that was only an example in a code block, or whose test was skipped or pending in Mocha, RSpec or CTest.
 - `wiki.py` ticked a criterion whose test does not exist when RSpec or Jest repeated the asked name in its output.
+- The loop took an example in a plan as real: `Status: approved` in a code block above the real `Status: draft` started a build without
+  approval, and `Review: passed` in a code block skipped the review. Now the loop reads the text with and without its examples,
+  also in the roadmap. When an approval is only in one of the two, it asks the owner.
 - The push gate of this repository did not see a push after `((` in a text and a heredoc with a quote.
 
 ### Removed
