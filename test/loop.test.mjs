@@ -135,7 +135,7 @@ test('spec --write takes no line of a code block for a criterion', (t) => {
     plan('approved', ...lines.map((l) => (l === '- [ ] Real (test: x)' ? '- [x] Real (test: x)' : l))));
 });
 
-test('an approval or a review in a code block or a comment does not count, and open work is never hidden', (t) => {
+test('an example of an approval or a review never counts, and no work is lost without a question', (t) => {
   const p = setup(t);
   const file = `${P}/a.md`;
   const map = 'docs/dev/roadmap.md';
@@ -149,16 +149,32 @@ test('an approval or a review in a code block or a comment does not count, and o
   const draft = plan('draft', open('x'));
   const hidden = [(x) => `\`\`\`\n${x}\n\`\`\`\n`, (x) => `~~~md\n${x}\n~~~\n`, (x) => `<!--\n${x}\n-->\n`,
     (x) => `The plan. <!-- old:\n${x}\nend -->\n`, (x) => `<!-- a --> <!-- b\n${x}\n-->\n`, (x) => `one\u2028${x}\n`];
+  // No simple rule sees that these are examples, but the lines then differ from the real one.
+  const odd = [(x) => `- \`\`\`sh\n  x\n  \`\`\`\n\n\`\`\`\n${x}\n\`\`\`\n\n\`\`\`sh\nnpm test\n\`\`\`\n`,
+    (x) => `\`\`\`md\n1. Step:\n    \`\`\`sh\n    x\n    \`\`\`\n${x}\n\`\`\`\n\n\`\`\`sh\nnpm test\n\`\`\`\n`,
+    (x) => `Use \`a\nb\` <!-- see \`x\`\n${x}\n-->\n`, (x) => `<pre>\n${x}\n</pre>\n`];
+  for (const hide of [...hidden, ...odd]) {
+    assert.match(next(`${hide('Status: approved')}\n${draft}`), /^OWNER .*a\.md/, hide('Status: approved'));
+  }
   for (const hide of hidden) {
-    assert.match(next(`${hide('Status: approved')}\n${draft}`), /^OWNER .*a\.md is a draft/, hide('Status: approved'));
-    assert.equal(next(`${work}\n${hide('Review: passed')}`), `REVIEW ${file}`, hide('Review: passed'));
+    assert.match(next(`${hide('Status: approved')}\n${open('x')}\n`), /^OWNER .*a\.md has no Status/, hide('only an example'));
+    assert.equal(next(`${work}\n${hide('Review: passed')}`), `REVIEW ${file}`, hide('only an example'));
+    assert.equal(next(`${work}\nReview: not yet\n\n${hide('Review: passed')}`), `REVIEW ${file}`, hide('Review: passed'));
     assert.equal(next(`${work}\n${hide('old')}Review: passed\n`), `FINISH ${file}`, hide('what comes after it counts'));
   }
   assert.equal(next(`${work}\nWrite \`<!--\` first.\nReview: passed\n`), `FINISH ${file}`);
   assert.match(next(plan('blocked: is `<!-- a -->` a comment?')), /: is `<!-- a -->` a comment\?$/);
   assert.equal(next(`${work}\nReview: not yet <!-- later:\nReview: passed`), `REVIEW ${file}`);
-  const old = `<!--\n${roadmap('Old | a | approved | - ')}-->\n`;
-  assert.equal(next(finished, `${old}\n${roadmap('New | b | approved | - ')}`), 'PLAN New');
+  assert.equal(next(`${work}\nReview: not run\nReview: passed\n`), `FINISH ${file}`); // the last one counts
+  assert.equal(next(`${work}\nReview: passed\nReview: not passed\n`), `REVIEW ${file}`);
+  assert.equal(next(`${work}\nReview: passed <!-- not passed yet -->\n`), `REVIEW ${file}`);
+  assert.match(next(plan('<!-- not yet --> approved', open('x'))), /^OWNER .*a\.md has no Status/);
+  // The roadmap: a hidden approved row is a question. It starts nothing, and it is not lost.
+  const row = roadmap('New | b | approved | - ');
+  assert.equal(next(finished, `<!--\n${roadmap('Old | a | approved | - ')}-->\n\n${row}`), 'PLAN New');
+  for (const above of ['<!-- forgot\n', '```\nno end\n', '- ```sh\n  x\n  ```\n']) {
+    assert.match(next(finished, `${above}\n${row}`), /^OWNER the approved roadmap row New is in a comment or a code block/, above);
+  }
   // Criteria: a comment inside one, or one without an end, hides no work.
   for (const rest of ['- [ ] It works\n  <!-- note -->\n  (test: y)\n', `<!-- forgot\n${open('y')}\nA --> B\n`]) {
     assert.match(next(`${finished}\n${rest}`), /^BUILD .*\(test: y\)$/, rest);
