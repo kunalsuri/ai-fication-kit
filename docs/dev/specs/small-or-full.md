@@ -76,8 +76,8 @@ The choice:
 The loop program, tested by running the template:
 
 - [x] `next` prints the right line for each state of the table above, also with Windows line ends (test: loop.test.mjs)
-- [x] `run` with a false agent goes from an approved roadmap row to `DONE`, one session for each step (test: loop.test.mjs)
-- [x] `run` stops for each reason above, says the reason, and never runs on the default branch (test: loop.test.mjs)
+- [x] `run` with a false agent goes from an approved roadmap row to `DONE`, one session for each step (test: loop-run.test.mjs)
+- [x] `run` stops for each reason above, says the reason, and never runs on the default branch (test: loop-run.test.mjs)
 - [x] `tick` ticks only a criterion whose test ran and passed. A failed test, a test that does not exist and a skipped test stay open (test: loop.test.mjs)
 - [x] `lint` fails for a missing source, test, decision, link in the index, path in features or layout, and a bad log line. `stale` only warns (test: loop-wiki.test.mjs)
 

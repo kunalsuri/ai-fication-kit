@@ -1,66 +1,21 @@
 // Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved.
 /**
- * The loop of a Full project, `.agents/tools/loop.py` of starter.md, does what it says: next, run and delivered. The
- * ticks of a plan are `wiki.py spec --write`. The templates are run in temporary folders with a real Git. The agent is
- * a small shell script.
+ * The loop of a Full project, `.agents/tools/loop.py` of starter.md: next and delivered say the right step. The ticks of a
+ * plan are `wiki.py spec --write`. The rounds are in loop-run.test.mjs.
+ * The templates are run in temporary folders with a real Git. The agent is a small shell script.
  *
  * Usage: node tools/run.mjs -k loop.test.mjs
  * Exit codes: those of the test runner.
- * Limits: needs `sh`, Git and Python 3.9+ on PATH. No real agent and no network. The signal and time limit tests do not
- * run on Windows.
+ * Limits: needs `sh`, Git and Python 3.9+ on PATH. No real agent and no network.
  */
 import assert from 'node:assert/strict';
-import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { programs, python, settings } from './helpers/python.mjs';
-import { exec, project } from './helpers/repo.mjs';
+import { PY, run1, HEAD, roadmap, plan, open, done, finished, setup, P } from './helpers/loop.mjs';
 
-const PY = python();
-const run1 = (dir, tool, args, options = {}) =>
-  exec(PY[0], [...PY.slice(1), `.agents/tools/${tool}.py`, ...args], { cwd: dir, ...options });
-/** Every fake agent answers the first short test of the loop: can it run commands? */
-const READY = `case $1 in *'loop.py ready'*) ${PY.join(' ')} .agents/tools/loop.py ready; exit ;; esac\n`;
-/** An agent command that runs a shell script with the prompt as "$1". */
-const shell = (script) => ['sh', '-c', READY + script, 'agent', '{prompt}'];
-
-/** The fake test tool: the test "x" passes when the file built/x exists. */
-const TESTS = `if [ -f "built/$1" ]; then echo "ok 1 - $1"; else echo "not ok 1 - $1"; exit 1; fi\n`;
-
-const HEAD = '| Feature | What the user gets | Status | Plan |\n| --- | --- | --- | --- |\n';
-const roadmap = (...rows) => `# Roadmap\n\n${HEAD}${rows.map((r) => `| ${r} |\n`).join('')}`;
-const plan = (status, ...rows) => `# Spec\n\nStatus: ${status}\n\n## Criteria\n\n${rows.map((r) => `${r}\n`).join('')}`;
-const open = (name, text = 'It works') => `- [ ] ${text} (test: ${name})`;
-const done = (name) => `- [x] It works (test: ${name})`;
-
-/** The records of a Full project, so that its lint passes. */
-const RECORDS = {
-  'docs/dev/index.md': ['decisions', 'roadmap', 'features', 'layout', 'log'].map((n) => `[${n}](${n}.md)\n`).join(''),
-  'docs/dev/decisions.md': '# Decisions\n', 'docs/dev/roadmap.md': roadmap(), 'docs/dev/features.md': '# Features\n',
-  'docs/dev/layout.md': '# Layout\n', 'docs/dev/log.md': '# Log\n', 'docs/dev/wiki/README.md': '# Wiki\n',
-};
-const finished = `${plan('done', done('x'))}\nReview: passed\n`;
-
-function setup(t, { files = {}, oneTest = ['sh', './tests.sh', '{name}'], agent = shell('true'), branch = 'work/a', config = {} } = {}) {
-  const made = JSON.parse(settings({ check: 'true', one_test: oneTest, agent }));
-  const p = project(t, { files: {
-    ...programs(true), '.agents/project.json': JSON.stringify({ ...made, ...config }), 'tests.sh': TESTS, ...RECORDS,
-    'docs/dev/specs/TEMPLATE.md': plan('approved', open('never')), 'docs/dev/specs/README.md': '# Specs\n', ...files,
-  } });
-  if (branch !== 'main') p.git('switch', '-q', '-c', branch);
-  const run = (...args) => run1(p.dir, 'loop', args);
-  const tick = (name, ...more) => run1(p.dir, 'wiki', ['spec', name, ...(more.length ? more : ['--write'])]);
-  const next = () => {
-    const d = run('next');
-    assert.equal(d.code, 0, d.out + d.err);
-    assert.equal(d.out.split('\n').length, 2, `not exactly one line: ${d.out}`);
-    return d.out.trimEnd();
-  };
-  return { ...p, run, tick, next };
-}
-
-const last = (d) => d.out.trimEnd().split('\n').at(-1);
-const P = 'docs/dev/specs';
+const WORK = { [`${P}/a.md`]: plan('approved', open('x')) };
+const gone = (p) => assert.ok(!existsSync(join(p.dir, '.git/agent-loop.lock')), 'the lock is left over');
 
 test('next prints the line of the first state that matches, also with Windows line ends', (t) => {
   for (const eol of ['\n', '\r\n']) {
@@ -123,110 +78,6 @@ test('next says DELIVER for commits that the default branch does not have, one t
   assert.equal(p.next(), 'DELIVER', 'a new commit is not delivered');
   p.git('switch', '-q', 'main');
   assert.match(p.next(), /^OWNER/, 'never DELIVER on the default branch without other commits');
-});
-
-const AGENT = `${READY}line=\${1##*then stop: }
-printf '%s\\n' "$1" >>.git/prompts
-spec=docs/dev/specs/export.md
-case $line in
-  'PLAN Export')
-    printf '# Spec\\n\\nStatus: approved\\n\\n- [ ] One (test: one)\\n- [ ] Two (test: two)\\n' >$spec
-    sed 's/| - |$/| export.md |/' docs/dev/roadmap.md >r && mv r docs/dev/roadmap.md ;;
-  'BUILD '*)
-    name=\${line##*test: }; name=\${name%)}
-    mkdir -p built && echo x >"built/$name" && ${PY.join(' ')} .agents/tools/wiki.py spec export --write >/dev/null ;;
-  'REVIEW '*) echo 'Review: passed' >>$spec ;;
-  'FINISH '*)
-    sed 's/^Status: approved/Status: done/' $spec >s && mv s $spec
-    sed 's/| approved |/| done |/' docs/dev/roadmap.md >r && mv r docs/dev/roadmap.md ;;
-  DELIVER) ${PY.join(' ')} .agents/tools/check.py >/dev/null && ${PY.join(' ')} .agents/tools/loop.py delivered; exit ;;
-  *) exit 9 ;;
-esac
-git add -A && git commit -q -m "$line"
-`;
-
-test('run goes from an approved roadmap row to DONE, one session for each step', (t) => {
-  const p = setup(t, { agent: ['sh', './agent.sh', '{prompt}'], files: {
-    'agent.sh': AGENT, 'docs/dev/roadmap.md': roadmap('Export | a file | approved | - '),
-  } });
-  const d = p.run('run');
-  assert.equal(d.code, 0, d.out + d.err);
-  assert.match(last(d), /DONE.*Rounds run: 6$/);
-  const steps = [`PLAN Export`, `BUILD ${P}/export.md: One (test: one)`, `BUILD ${P}/export.md: Two (test: two)`,
-    `REVIEW ${P}/export.md`, `FINISH ${P}/export.md`, 'DELIVER'];
-  const prompts = readFileSync(join(p.dir, '.git/prompts'), 'utf8').trim().split('\n');
-  assert.deepEqual(prompts, steps.map((s) => 'Read AGENTS.md. You are one round of a loop, and no person is there. '
-    + `Use the skill .agents/skills/loop/SKILL.md. Do only this step, then stop: ${s}`));
-  const log = readFileSync(join(p.dir, '.git/agent-loop.log'), 'utf8').trim().split('\n');
-  assert.equal(log.length, 7);
-  assert.match(log[0], /^0\tPREFLIGHT\t0\t/);
-  assert.match(log[1], /^1\tPLAN Export\t0\t[0-9a-f]{7,}\t\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/);
-  assert.ok(!existsSync(join(p.dir, '.git/agent-loop.lock')), 'the lock is left over');
-});
-
-const WORK = { [`${P}/a.md`]: plan('approved', open('x')) };
-const gone = (p) => assert.ok(!existsSync(join(p.dir, '.git/agent-loop.lock')), 'the lock is left over');
-
-test('run stops for each reason, says the reason and the number of rounds', (t) => {
-  const stops = (options, code, text, ...args) => {
-    const p = setup(t, { files: WORK, ...options });
-    const d = p.run('run', ...args);
-    assert.equal(d.code, code, d.out + d.err);
-    assert.match(last(d), text, d.out);
-    gone(p);
-    return d;
-  };
-  const asks = stops({ files: { [`${P}/a.md`]: plan('blocked: which tax?') } }, 3, /OWNER.*Rounds run: 0$/);
-  assert.match(asks.out, /which tax\?/);
-  stops({ files: {} }, 0, /DONE.*Rounds run: 0$/);
-  stops({ agent: shell('echo x >>more.txt && git add -A && git commit -q -m more') }, 4, /limit.*Rounds run: 2$/, '2');
-  stops({}, 5, /no change.*Rounds run: 2$/);
-  stops({ agent: shell('false') }, 6, /fail.*Rounds run: 2$/);
-  stops({ agent: shell('echo x >>more.txt && git add -A && git commit -q -m more && exit 1') }, 6, /fail.*Rounds run: 2$/);
-  stops({ agent: shell('exit 1') }, 6, /fail.*Rounds run: 2$/);
-  stops({ files: { ...WORK, '.agents/STOP': '' } }, 7, /STOP.*Rounds run: 0$/);
-  stops({ agent: shell('echo >.agents/STOP') }, 7, /STOP.*Rounds run: 1$/);
-  // The agent gets no input.
-  const p = setup(t, { files: WORK, agent: shell('cat >>taken.txt') });
-  run1(p.dir, 'loop', ['run'], { input: 'text that the agent must not see\n' });
-  assert.equal(readFileSync(join(p.dir, 'taken.txt'), 'utf8'), '');
-});
-
-test('run never runs on the default branch, and needs an agent, a right number and no other loop', (t) => {
-  const refuses = (p, text, ...args) => {
-    const d = p.run('run', ...args);
-    assert.equal(d.code, 2, d.out + d.err);
-    assert.match(d.out + d.err, text);
-    assert.match(last(d), /Rounds run: 0$/);
-    assert.ok(!existsSync(join(p.dir, '.git/agent-loop.log')), 'a session started');
-  };
-  refuses(setup(t, { files: WORK, branch: 'main' }), /git switch -c work\//);
-  refuses(setup(t, { files: WORK, agent: [] }), /no "agent" command/);
-  for (const rounds of ['0', 'x', '-1', '1.5']) refuses(setup(t, { files: WORK }), /rounds/, rounds);
-  const busy = setup(t, { files: WORK });
-  mkdirSync(join(busy.dir, '.git/agent-loop.lock'));
-  refuses(busy, /delete.*agent-loop\.lock/);
-  assert.ok(existsSync(join(busy.dir, '.git/agent-loop.lock')), 'the lock of the other loop is gone');
-});
-
-test('an agent program that does not exist counts as a failed round', (t) => {
-  const p = setup(t, { files: WORK, agent: ['no-such-agent-program', '{prompt}'] });
-  const d = p.run('run');
-  assert.equal(d.code, 9, d.out + d.err);
-  assert.match(d.out, /cannot start the agent/);
-  assert.match(last(d), /Rounds run: 0$/);
-  gone(p);
-});
-
-test('a stop signal ends the loop and removes the lock', { skip: process.platform === 'win32' && 'no signals' }, (t) => {
-  for (const stop of ['kill -INT $PPID; sleep 1', 'kill -TERM $PPID; sleep 1', 'exit 130']) {
-    const p = setup(t, { files: WORK, agent: shell(`echo x >>.git/count; ${stop}`) });
-    const d = p.run('run');
-    assert.equal(d.code, 130, d.out + d.err);
-    assert.match(last(d), /stopped.*Rounds run/);
-    assert.equal(readFileSync(join(p.dir, '.git/count'), 'utf8'), 'x\n');
-    gone(p);
-  }
 });
 
 test('a wrong word gives the usage and exit code 2', (t) => {
@@ -408,51 +259,6 @@ test('commits that origin already has are not delivered again', (t) => {
   assert.equal(p.next(), 'DELIVER');
   p.git('update-ref', 'refs/remotes/origin/main', 'HEAD');
   assert.equal(p.next(), 'DONE');
-});
-
-test('run stops when an agent leaves the branch, and when the same step comes three times', (t) => {
-  for (const leave of ['git switch -q main', 'git switch -q --detach']) {
-    const p = setup(t, { files: WORK, agent: shell(leave) });
-    const d = p.run('run');
-    assert.equal(d.code, 2, d.out + d.err);
-    assert.match(last(d), /never runs on main.*Rounds run: 1$/);
-    gone(p);
-  }
-  const p = setup(t, { files: WORK, agent: shell('echo x >>more.txt && git add -A && git commit -q -m more') });
-  const d = p.run('run');
-  assert.equal(d.code, 8, d.out + d.err);
-  assert.match(last(d), /no progress: BUILD .* came 3 times\. Rounds run: 2$/);
-});
-
-test('run first tests that the agent can run commands, one time for each agent command', (t) => {
-  const p = setup(t, { files: WORK, agent: ['sh', '-c', 'echo x >>.git/sessions', 'agent', '{prompt}'] });
-  const d = p.run('run');
-  assert.equal(d.code, 9, d.out + d.err);
-  assert.match(d.out, /^loop: first a short test: can the agent run commands\?$/m);
-  assert.match(last(d), /cannot run commands here.*"agent" in \.agents\/project\.json.*Rounds run: 0$/);
-  assert.equal(readFileSync(join(p.dir, '.git/sessions'), 'utf8'), 'x\n');
-  assert.match(readFileSync(join(p.dir, '.git/agent-loop.log'), 'utf8'), /^0\tPREFLIGHT\t/);
-  gone(p);
-
-  const good = setup(t, { files: WORK });
-  assert.match(good.run('run', '1').out, /first a short test/);
-  assert.doesNotMatch(good.run('run', '1').out, /first a short test/);
-  const made = JSON.parse(readFileSync(join(good.dir, '.agents/project.json'), 'utf8'));
-  good.write({ '.agents/project.json': JSON.stringify({ ...made, agent: shell('true  # changed') }) });
-  good.commit('another agent command');
-  assert.match(good.run('run', '1').out, /first a short test/);
-});
-
-test('one agent session has a time limit, and its programs end with it', { skip: process.platform === 'win32' && 'POSIX test' }, (t) => {
-  const p = setup(t, { files: WORK, config: { minutes: 0.01 },
-    agent: shell('sleep 30 & echo $! >>.git/children; wait') });
-  const d = p.run('run');
-  assert.equal(d.code, 6, d.out + d.err);
-  assert.match(d.out, /time limit of 0\.01 minutes/);
-  assert.match(last(d), /Rounds run: 2$/);
-  for (const pid of readFileSync(join(p.dir, '.git/children'), 'utf8').trim().split('\n')) {
-    assert.notEqual(exec('sh', ['-c', `ps -o stat= -p ${pid} | grep -v Z`]).code, 0, `program ${pid} still runs`);
-  }
 });
 
 test('spec --write reads the result word of each test tool, and not words in the name of a test', (t) => {
