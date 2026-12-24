@@ -271,6 +271,19 @@ test('spec --write ticks only a criterion whose test ran and passed, and unticks
   }
 });
 
+test('spec --write takes no line of a code block for a criterion', (t) => {
+  // The test "never" does not exist: a box that is taken for a criterion would be unticked.
+  const example = (mark, inner = []) => [mark, ...inner, '- [x] An example (test: never)', mark];
+  const lines = [...example('```'), ...example('~~~~', ['~~~', '```']), ...example('````', ['```', '````js']),
+    '  ```markdown', '  - [ ] An example (test: x)', '  ```', '``` not a block `x` ```', '- [ ] Real (test: x)',
+    '  ```', '  (test: never)', '  ```'];
+  const p = setup(t, { files: { [`${P}/a.md`]: plan('approved', ...lines), 'built/x': '1' } });
+  const d = p.tick('a');
+  assert.equal(d.out, 'pass  x\n', d.out + d.err);
+  assert.equal(readFileSync(join(p.dir, `${P}/a.md`), 'utf8'),
+    plan('approved', ...lines.map((l) => (l === '- [ ] Real (test: x)' ? '- [x] Real (test: x)' : l))));
+});
+
 test('spec --write takes a name with spaces, quotes and signs as plain text', (t) => {
   const names = ['adds "two" and \'one\'', 'a/b [c] & d\\n e', 'f (g) *', 'sum is $HOME; `id`', 'hash # one'];
   const p = setup(t, { oneTest: ['sh', '-c', `printf 'ok 1 - %s\\n' "$1" | sed 's/#/\\\\#/'`, 't', '{name}'], files: {
@@ -465,6 +478,14 @@ test('spec --write reads the result word of each test tool, and not words in the
     ['TestGoSkip', '=== RUN   TestGoSkip\n--- SKIP: TestGoSkip (0.00s)', 'did not run'],
     ['cargo_ok', 'test tests::cargo_ok ... ok', 'pass'],
     ['cargo_ignored', 'test tests::cargo_ignored ... ignored', 'did not run'],
+    ['mocha_ok', '    ✔ mocha_ok', 'pass'],
+    ['mocha_skip', '  - mocha_skip', 'did not run'],
+    ['rspec_ok', '  rspec_ok', 'pass'],
+    ['rspec_pend', '  rspec_pend (PENDING: Not yet implemented)', 'did not run'],
+    ['ctest_ok', '3/3 Test #3: ctest_ok ..........................   Passed    0.00 sec', 'pass'],
+    ['ctest_skip', '1/1 Test #1: ctest_skip .......................***Skipped   0.00 sec', 'did not run'],
+    ['ctest_off', '2/3 Test #2: ctest_off ......................***Not Run (Disabled)   0.00 sec', 'did not run'],
+    ['tap_ok', 'ok 1 - tap_ok', 'pass'],
   ];
   const p = setup(t, { oneTest: ['sh', '-c', 'cat "out/$1"', 't', '{name}'], files: {
     [`${P}/a.md`]: plan('approved', ...cases.map(([name]) => open(name))),

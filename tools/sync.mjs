@@ -61,8 +61,9 @@ export function relink(text, source, copy) {
     }
     if (mark) { fence = mark; return line; }
     const defined = line.replace(/^( {0,3}\[[^\]^][^\]]*\]:\s*)(<[^>]*>|\S+)/, change);
-    return defined.split(/(`+[^`]*`+)/).map((part, i) =>
-      (i % 2 ? part : part.replace(/(\]\(\s*)(<[^>]*>|[^)\s]+)/g, change))).join('');
+    // A code span ends at the next run of backticks with the same length.
+    return defined.replace(/(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)|(\]\(\s*)(<[^>]*>|[^)\s]+)/g,
+      (all, ticks, before, target) => (ticks ? all : change(all, before, target)));
   }).join('\n');
 }
 

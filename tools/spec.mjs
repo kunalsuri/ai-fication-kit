@@ -22,11 +22,13 @@ const BOX = /^((?:\uFEFF)?\s*[-*] \[)([ xX])(\] )(.*)$/;
 /** The criteria of a spec text: { line (from 0), text, tests }. */
 export function criteria(text) {
   const found = [];
-  let fenced = false;
+  let fence = ''; // the mark that opened the current code block
   text.split('\n').forEach((raw, line) => {
     const clean = raw.replace(/\r$/, '');
-    if (/^\s*(```|~~~)/.test(clean)) fenced = !fenced;
-    const box = !fenced && BOX.exec(clean);
+    const [, mark, after] = /^\s*(`{3,}|~{3,})(.*)$/.exec(clean) ?? [];
+    if (mark && !fence) fence = mark;
+    else if (mark?.startsWith(fence) && !after.trim()) fence = '';
+    const box = !fence && BOX.exec(clean);
     if (!box) return;
     const marker = /\(test: ([^)]+)\)\s*$/.exec(box[4]);
     const tests = marker ? marker[1].split(',').map((name) => name.trim().replaceAll('`', '')).filter(Boolean) : [];

@@ -800,9 +800,11 @@ DECISION = re.compile(r"(?m)^## (D-\d+): (.+)$")
 LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
 LOG_LINE = re.compile(r"^- \[\d{4}-\d{2}-\d{2}\] [a-z-]+ \| \S")
 CRITERION = re.compile(r"^(\s*)- \[([ xX])\] (.*)$")
+FENCE = re.compile(r"[ \t]*(`{3,}(?=[^`]*$)|~{3,})(.*)$")  # the line that opens or closes a code block
 # The words and signs with which test tools say that a test did not run, or that it failed as expected.
 NOT_RUN = re.compile(r"#\s*(?i:skip|todo)\b|\.\.\.\s*(?:skipped|expected failure|unexpected success|ignored)\b"
-                     r"|\b(?:SKIPPED|XFAIL|XPASS)\b|--- SKIP:|\((?i:skipped)\b|\[(?i:skipped|todo)\]|^\s*[↓○✎﹣□]\s")
+                     r"|\b(?:SKIPPED|XFAIL|XPASS)\b|--- SKIP:|\((?i:skipped)\b|\[(?i:skipped|todo)\]|^\s*[↓○✎﹣□]\s"
+                     r"|\(PENDING:|\*\*\*(?:Skipped|Not Run)\b|^\s*-\s+$")  # RSpec, CTest, Mocha
 PATH_TOKEN = re.compile(r"[\w.-]+(?:/[\w.-]+)*")
 SOURCE = re.compile(r"\.(c|cpp|cs|go|h|java|js|jsx|kt|mjs|cjs|php|py|rb|rs|sh|swift|ts|tsx)$")
 
@@ -860,10 +862,23 @@ def plan_status(text: str) -> tuple:
     return (m.group(1).lower(), m.group(2).strip()) if m else ("", "")
 
 
+def no_code(lines: list) -> list:
+    """The same lines, with each line of a code block (``` or ~~~) made empty."""
+    out, fence = [], ""
+    for line in lines:
+        m = FENCE.match(line)
+        out.append("" if fence or m else line)
+        if not fence:
+            fence = m.group(1) if m else ""
+        elif m and m.group(1).startswith(fence) and not m.group(2).strip():
+            fence = ""
+    return out
+
+
 def criteria(text: str) -> list:
     """The checkbox lines of a plan: line number, checked, text, test name (None: no test). A criterion can go on
-    in the next lines, when they are indented more."""
-    lines, found = text.splitlines(), []
+    in the next lines, when they are indented more. A line of a code block is an example, not a criterion."""
+    lines, found = no_code(text.splitlines()), []
     for n, line in enumerate(lines):
         m = CRITERION.match(line)
         if not m:

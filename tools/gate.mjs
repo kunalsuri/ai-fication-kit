@@ -55,6 +55,16 @@ function skipBodies(line, at, marks) {
   return next - 1;
 }
 
+/** The end of the sum (( ... )) that opens at `at`, or -1 when the two brackets do not close together. */
+function sumEnd(line, at) {
+  let depth = 0;
+  for (let i = at; i < line.length; i++) {
+    if (line[i] === '(') depth++;
+    else if (line[i] === ')' && --depth === 1) return line[i + 1] === ')' ? i : -1;
+  }
+  return -1;
+}
+
 /** Split a shell line into commands, each a list of words. Returns null when a quote stays open. */
 export function commands(line) {
   const list = [];
@@ -64,6 +74,7 @@ export function commands(line) {
   let heredoc = null; // the next word closes a heredoc
   let marks = []; // the heredocs whose bodies start on the next line
   let first = 0; // the first command of the current line
+  let sum = -1; // the end of the last (( ... )): before it, << is a sign of arithmetic
   const add = (text) => { word = (word ?? '') + text; };
   const endWord = () => {
     if (word === null) return;
@@ -108,10 +119,10 @@ export function commands(line) {
       const start = i;
       while ('<>&|-'.includes(line[i + 1] || ' ')) i++;
       const sign = line.slice(start, i + 1);
-      const sum = line.lastIndexOf('((', start) > line.lastIndexOf('))', start); // 1<<2 inside $(( ))
-      if (!sum && (sign === '<<' || sign === '<<-')) heredoc = sign;
+      if (start > sum && (sign === '<<' || sign === '<<-')) heredoc = sign;
       redirect = !/[<>]&-$/.test(sign); // 2>&- has no target
     } else if (';&|()`\n'.includes(c)) {
+      if (c === '(' && line[i + 1] === '(' && i > sum) sum = sumEnd(line, i);
       endCommand();
       if (c !== '\n') continue;
       const shell = list.slice(first).some((command) => command.some((text) => SHELL.test(text)));
@@ -220,7 +231,7 @@ function move(folder, target) {
 }
 
 /** Find the pushes in a line that need a test. Throws Blocked for a push that can never pass. */
-function pushes(line, start) {
+export function pushes(line, start) {
   const list = commands(line);
   if (list === null) {
     if (line.includes('git') && line.includes('push')) throw new Blocked('cannot read this line (open quote).');
