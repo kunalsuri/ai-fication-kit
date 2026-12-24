@@ -1,7 +1,7 @@
 <!-- Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved. -->
 # Spec: a student gives one message to an agent, and the agent does the rest
 
-Status: draft
+Status: approved, 2026-12-24. The owner in chat: "Yes, support empty projects, and I approve the plan"
 
 ## Objective
 
