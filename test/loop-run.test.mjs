@@ -164,3 +164,22 @@ test('one agent session has a time limit, and its programs end with it', { skip:
     assert.notEqual(exec('sh', ['-c', `ps -o stat= -p ${pid} | grep -v Z`]).code, 0, `program ${pid} still runs`);
   }
 });
+
+test('a good round between two bad ones starts the count again', (t) => {
+  // Rounds 1 and 3 fail, or change nothing. Rounds 2 and 4 make one test pass.
+  const plans = { [`${P}/a.md`]: plan('approved', open('x', 'One'), open('y', 'Two')) };
+  const rounds = (bad) => `echo x >>.git/n; n=$(wc -l <.git/n)
+case $((n)) in
+  2) mkdir -p built; echo x >built/x ;;
+  4) echo x >built/y ;;
+  *) ${bad} ;;
+esac
+${PY.join(' ')} .agents/tools/wiki.py spec a --write >/dev/null; exit 0`;
+  for (const bad of ['exit 9', 'exit 0']) {
+    const p = setup(t, { files: plans, agent: shell(rounds(bad)) });
+    const d = p.run('run', '4');
+    assert.equal(d.code, 4, d.out + d.err);
+    assert.match(last(d), /the limit of 4 rounds/);
+    assert.equal(p.next(), `REVIEW ${P}/a.md`);
+  }
+});

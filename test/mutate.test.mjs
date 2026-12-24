@@ -2,7 +2,7 @@
 /** Tests for tools/mutate.mjs, each with a tiny project of one tool and one test. */
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, utimesSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, test } from 'node:test';
 import { parseDiff, places, TESTS } from '../tools/mutate.mjs';
@@ -106,6 +106,10 @@ describe('the tool', { concurrency: true }, () => {
       ['--changed', 'no-such-ref'], ['tools/tiny.mjs']];
     const results = await Promise.all(bad.map((args) => p.run(args)));
     results.forEach((result, i) => assert.equal(result.code, 2, `${bad[i].join(' ')}: ${result.out}${result.err}`));
+    const mixed = tiny(t, testOf('assert.equal(m.f(1), 1);'), 'export const f = (a, b, c) => a ?? b ?? c;\n');
+    const invalid = await mixed.run([one]); // JavaScript does not mix && and ?? without brackets
+    assert.match(invalid.out, /0 caught, 0 missed, 2 not valid/);
+    assert.equal(invalid.code, 2, invalid.err);
   });
 
   test('--changed takes only the changed lines, also of new tools', async (t) => {
@@ -118,9 +122,17 @@ describe('the tool', { concurrency: true }, () => {
     p.git('checkout', '-q', '-b', 'work');
     p.write({ 'tools/tiny.mjs': two.replace('n < 3', 'n < 4') });
     p.commit();
+    p.git('checkout', '-q', 'main'); // main goes on: its change of line 2 is not a change of this branch
+    p.write({ 'tools/tiny.mjs': two.replace('n > 10', 'n > 12') });
+    p.commit();
+    p.git('checkout', '-q', 'work');
     p.write({ 'tools/extra.mjs': 'export const f = (n) => n > 2;\n',
       'test/extra.test.mjs': testOf('assert.equal(m.f(9), true);', 'extra') });
+    utimesSync(join(p.dir, 'tools', 'mutate.mjs'), 1e9, 1e9); // git would write the new time into its index
+    const index = () => readFileSync(join(p.dir, '.git', 'index'));
+    const before = index();
     const { code, out, err } = await p.run(['--changed', 'main']);
+    assert.deepEqual(index(), before);
     assert.equal(code, 1, out + err);
     assert.deepEqual(out.match(/^missed {2}\S+/gm), ['missed  tools/extra.mjs:1', 'missed  tools/tiny.mjs:3']);
   });
@@ -129,7 +141,7 @@ describe('the tool', { concurrency: true }, () => {
     const loop = 'export function count(n) {\n  let i = 2;\n  while (i !== n) i = i + 1;\n  return i;\n}\n';
     const p = tiny(t, testOf('assert.equal(m.count(5), 5);'), loop);
     const { code, out, err } = await p.run(['tools/tiny.mjs'], { AIKIT_MUTATE_LIMIT_MS: '1500' });
-    assert.match(out, /^tools\/tiny\.mjs: 4 caught, 0 missed, /m, out + err);
+    assert.match(out, /^tools\/tiny\.mjs: 4 caught \([1-4] at the time limit\), 0 missed, /m, out + err);
     assert.equal(code, 0);
   });
 

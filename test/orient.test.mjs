@@ -14,7 +14,8 @@ const orient = (p) => {
 const SPEC = [
   '# Spec', '- [x] first (test: a.test.mjs)', '- [ ] by eye (owner reads)',
   '- [ ] second is open (test: b.test.mjs)', '```', '- [ ] an example', '```',
-  '````', '```', '- [ ] an example in a longer block', '```', '````', '- [ ] third (test: c.test.mjs)', '',
+  '````', '```', '- [ ] an example in a longer block', '```', '````', '```x``` is code in a text',
+  '- [ ] third (test: c.test.mjs)', '',
 ].join('\r\n');
 
 test('orient shows branch, commit, changed files, spec progress and the last three log lines', (t) => {

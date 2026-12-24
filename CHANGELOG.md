@@ -31,6 +31,7 @@ down, and turns the important ones into tests that were seen to fail.
 
 ### Fixed
 - `wiki.py` ticked a criterion that was only an example in a code block, or whose test was skipped or pending in Mocha, RSpec or CTest.
+- `wiki.py` ticked a criterion whose test does not exist when RSpec or Jest repeated the asked name in its output.
 - The push gate of this repository did not see a push after `((` in a text and a heredoc with a quote.
 
 ### Removed

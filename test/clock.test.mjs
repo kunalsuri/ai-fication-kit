@@ -39,7 +39,9 @@ test('all other tests pass one year ahead, in a temporary folder with an odd nam
     TZ: zone, HOME: home, USERPROFILE: home, AIKIT_CLOCK: '1', TMPDIR: temp, TEMP: temp, TMP: temp,
   } });
   assert.equal(done.code, 0, done.out + done.err);
-  assert.deepEqual(readdirSync(temp), [], 'a test left files in the temporary folder');
+  // On a Mac, Apple's own git and python3 can put a cache there.
+  const left = readdirSync(temp).filter((name) => !name.startsWith('xcrun_db'));
+  assert.deepEqual(left, [], 'a test left files in the temporary folder');
 });
 
 test('the clock helper catches a test with a date that expires', (t) => {

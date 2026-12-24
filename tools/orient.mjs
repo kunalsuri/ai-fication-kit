@@ -71,7 +71,7 @@ export function specLines(root) {
     let total = 0;
     let next = '';
     for (const line of read(join(folder, name)).split(/\r?\n/)) {
-      const [, mark, after] = /^\s*(`{3,}|~{3,})(.*)$/.exec(line) ?? [];
+      const [, mark, after] = /^\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$/.exec(line) ?? [];
       if (mark && !fence) fence = mark;
       else if (mark?.startsWith(fence) && !after.trim()) fence = '';
       const box = !fence && /^\s*[-*] \[([ xX])\] (.*)$/.exec(line);

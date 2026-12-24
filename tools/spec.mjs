@@ -25,7 +25,7 @@ export function criteria(text) {
   let fence = ''; // the mark that opened the current code block
   text.split('\n').forEach((raw, line) => {
     const clean = raw.replace(/\r$/, '');
-    const [, mark, after] = /^\s*(`{3,}|~{3,})(.*)$/.exec(clean) ?? [];
+    const [, mark, after] = /^\s*(`{3,}(?=[^`]*$)|~{3,})(.*)$/.exec(clean) ?? [];
     if (mark && !fence) fence = mark;
     else if (mark?.startsWith(fence) && !after.trim()) fence = '';
     const box = !fence && BOX.exec(clean);

@@ -59,7 +59,12 @@ function skipBodies(line, at, marks) {
 function sumEnd(line, at) {
   let depth = 0;
   for (let i = at; i < line.length; i++) {
-    if (line[i] === '(') depth++;
+    if (line[i] === '\\') i++;
+    else if (`"'`.includes(line[i])) { // a bracket in a quoted text does not count
+      const end = line.indexOf(line[i], i + 1);
+      if (end > 0) i = end;
+    }
+    else if (line[i] === '(') depth++;
     else if (line[i] === ')' && --depth === 1) return line[i + 1] === ')' ? i : -1;
   }
   return -1;

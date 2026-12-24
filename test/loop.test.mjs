@@ -280,25 +280,32 @@ test('spec --write reads the result word of each test tool, and not words in the
     ['vite skip', ' ↓ src/a.test.js > vite skip [skipped]', 'did not run'],
     ['vite todo', ' □ vite todo', 'did not run'],
     ['jest skip', '  ○ skipped jest skip', 'did not run'],
+    ['jest gone', 'Tests:       3 skipped, 3 total\nRan all test suites with tests matching "jest gone".', 'absent'],
+    ['jest ok', '  ✓ jest ok (2 ms)\nRan all test suites with tests matching "jest ok".', 'pass'],
     ['TestGo', '=== RUN   TestGo\n--- PASS: TestGo (0.00s)', 'pass'],
     ['TestGoSkip', '=== RUN   TestGoSkip\n--- SKIP: TestGoSkip (0.00s)', 'did not run'],
     ['cargo_ok', 'test tests::cargo_ok ... ok', 'pass'],
     ['cargo_ignored', 'test tests::cargo_ignored ... ignored', 'did not run'],
     ['mocha_ok', '    ✔ mocha_ok', 'pass'],
     ['mocha_skip', '  - mocha_skip', 'did not run'],
-    ['rspec_ok', '  rspec_ok', 'pass'],
+    ['rspec_ok', 'Run options: include {:full_description=>/rspec_ok/}\n\nCalc\n  rspec_ok', 'pass'],
+    ['rspec_gone', 'Run options: include {:full_description=>/rspec_gone/}\n\n0 examples, 0 failures', 'absent'],
+    ['rspec_dots', '*\n\nPending: (Failures listed here are expected)\n\n  1) Calc rspec_dots\n     # no', 'did not run'],
     ['rspec_pend', '  rspec_pend (PENDING: Not yet implemented)', 'did not run'],
     ['ctest_ok', '3/3 Test #3: ctest_ok ..........................   Passed    0.00 sec', 'pass'],
     ['ctest_skip', '1/1 Test #1: ctest_skip .......................***Skipped   0.00 sec', 'did not run'],
     ['ctest_off', '2/3 Test #2: ctest_off ......................***Not Run (Disabled)   0.00 sec', 'did not run'],
     ['tap_ok', 'ok 1 - tap_ok', 'pass'],
+    ['net_gone', 'No test matches the given testcase filter `Name=net_gone` in a.dll', 'absent'],
   ];
   const p = setup(t, { oneTest: ['sh', '-c', 'cat "out/$1"', 't', '{name}'], files: {
     [`${P}/a.md`]: plan('approved', ...cases.map(([name]) => open(name))),
     ...Object.fromEntries(cases.map(([name, out]) => [`out/${name}`, `${out}\n`])),
   } });
   const got = p.tick('a').out.split('\n');
-  assert.deepEqual(got.slice(0, cases.length), cases.map(([name, , result]) => `${result}  ${name}`));
+  const absent = ' (exit 0, but its name is not in the output: does one_test print names, for example with -v?)';
+  assert.deepEqual(got.slice(0, cases.length), cases.map(([name, , result]) => (
+    result === 'absent' ? `did not run  ${name}${absent}` : `${result}  ${name}`)));
 });
 
 test('spec --write with a real unittest: a skip with a docstring and an expected failure do not tick', (t) => {
@@ -310,4 +317,12 @@ test('spec --write with a real unittest: a skip with a docstring and an expected
   } });
   const d = p.tick('a');
   assert.equal(d.out, 'pass  test_good\ndid not run  test_later\ndid not run  test_known\n', d.out + d.err);
+});
+
+test('spec --write without a command for one test ticks nothing and says what is missing', (t) => {
+  const p = setup(t, { oneTest: [], files: { [`${P}/a.md`]: plan('approved', done('x')) } });
+  const d = p.tick('a');
+  assert.equal(d.code, 1, d.out + d.err);
+  assert.match(d.out, /^did not run {2}x \(no "one_test" in \.agents\/project\.json\)$/m);
+  assert.match(readFileSync(join(p.dir, P, 'a.md'), 'utf8'), /^- \[ \] It works \(test: x\)$/m);
 });

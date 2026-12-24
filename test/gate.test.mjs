@@ -160,11 +160,13 @@ test('a push of another repository is blocked', (t) => {
   const other = project(t);
   const there = other.dir.replaceAll('\\', '/');
   for (const line of [`git -C "${there}" push`, `cd "${there}" && git push`, 'GIT_DIR=x git push', 'cd $X; git push',
-    'env GIT_WORK_TREE=x git push', 'git --git-dir=x push', 'git --work-tree x push', 'popd; git push']) {
+    'env GIT_WORK_TREE=x git push', 'git --git-dir=x push', 'git --work-tree x push', 'popd; git push',
+    'cd - && git push', 'cd; git push']) {
     assert.equal(p.hook(line).code, 2, line);
   }
   assert.equal(p.hook('git push', { cwd: other.dir }).code, 2);
   assert.equal(p.hook('cd tools && git push').code, 0);
+  assert.equal(p.hook('cd tools && git -C .. push').code, 0);
 });
 
 test('a missing run.mjs blocks a push and no other command', (t) => {
@@ -196,7 +198,9 @@ test('only an open sum makes << a sign of arithmetic, not a (( in a text or a co
   const quote = "cat <<A\nit's\nA\n"; // read as commands, the quote opens a text that hides what follows
   for (const line of [`echo '(('\n${quote}git push\n${quote}`, `echo "((" ; ${quote}git push\n${quote}`,
     `# ((\n${quote}git push\n${quote}`, `((${quote}); git push)\n${quote}`, 'echo $((1<<2)) && git push',
-    'x=$((1 <<\n2)); git push', 'echo $(( (1<<2) + 3 ))\ngit push\n2']) {
+    'x=$((1 <<\n2)); git push', 'echo $(( (1<<2) + 3 ))\ngit push\n2',
+    `echo $(( $(echo ")" | wc -c) << 2 ))\ngit push\n2`, `echo $(( $(echo '((' | wc -c) << 2 ))\ngit push\n2`,
+    'echo $(( $(echo \\) | wc -c) << 2 ))\ngit push\n2']) {
     assert.equal(seen(line), true, line);
   }
   const body = 'cat <<E\ngit push\nE\n';
@@ -208,7 +212,7 @@ test('only an open sum makes << a sign of arithmetic, not a (( in a text or a co
 test('a push behind another program is seen as a push', () => {
   for (const line of ['env -u FOO git push', 'timeout -s KILL 60 git push', 'exec -a n git push', 'sudo git push',
     'sudo -u me git push', 'nice -n 5 git push', 'stdbuf -oL git push', 'eval git push', 'xargs git push',
-    'coproc git push', 'function f { git push; }; f', 'git 2>&- push', 'winpty git push']) {
+    'coproc git push', 'time -p git push', 'command -p git push', 'function f { git push; }; f', 'git 2>&- push', 'winpty git push']) {
     assert.equal(seen(line), true, line);
   }
   for (const line of ['sudo ls', 'env A=1 git status', 'xargs git log', 'nice -n 5 npm test']) {

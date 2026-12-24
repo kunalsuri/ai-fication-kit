@@ -244,3 +244,7 @@ test('a block of four backticks holds a line of three backticks', () => {
   const text = '````md\n```\n- [ ] an example (test: a.test.mjs)\n```\n````\n- [ ] real (test: b.test.mjs)\n';
   assert.deepEqual(criteria(text).map(({ line }) => line), [5]);
 });
+
+test('a line that begins with code in three backticks opens no block', () => {
+  assert.equal(criteria('```npm test``` runs all.\n- [ ] real (test: a.test.mjs)\n').length, 1);
+});

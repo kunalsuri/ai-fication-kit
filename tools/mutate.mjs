@@ -16,7 +16,8 @@
  *
  * Exit codes: 0 no fault missed. 1 at least one fault missed. 2 bad usage, unknown program, no place for a fault
  *             (nothing ran is never a pass), or tests that are red without a fault.
- * Limits: the operators work on text, not on a syntax tree. Some missed faults change nothing that a user can see.
+ * Limits: a test file that comes to its time limit counts as red. On a busy computer that can hide a missed fault, so
+ * the output gives their number. The operators work on text, not on a syntax tree. Some missed faults change nothing that a user can see.
  * The same seed gives the same places as long as the file does not change. The tests run a program with a fault in it,
  * with your rights: use the tool only for programs that work in temporary folders, as the tests here do.
  */
@@ -188,7 +189,8 @@ function changedTargets(base) {
     .find((name) => git(ROOT, 'rev-parse', '--verify', '-q', `${name}^{commit}`) !== null);
   const from = ref && git(ROOT, 'merge-base', ref, 'HEAD')?.trim();
   if (!from) throw new Stop(`no merge base with ${base ?? 'origin/main or main'}`);
-  const diff = git(ROOT, 'diff', '-U0', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', from,
+  // Without this option, git diff may write file times into .git/index.
+  const diff = git(ROOT, '-c', 'diff.autoRefreshIndex=false', 'diff', '-U0', '--no-color', '--no-ext-diff', '--src-prefix=a/', '--dst-prefix=b/', from,
     '--', 'tools', 'starter.md');
   const untracked = git(ROOT, 'ls-files', '--others', '--exclude-standard', '--', 'tools');
   if (diff === null || untracked === null) throw new Stop('git diff failed');
@@ -325,6 +327,7 @@ async function tryAll(jobs, base) {
           const run = await runTest(file, folder, limit, true);
           if (!run.red && !run.late && run.code === 0) continue;
           job.result = 'caught';
+          job.late = run.late;
           break;
         }
       }
@@ -368,7 +371,9 @@ async function run(targets, { max, seed }, base) {
   for (const target of targets) {
     const mine = jobs.filter((job) => job.target === target);
     const count = (result) => mine.filter((job) => job.result === result).length;
-    process.stdout.write(`${target.program}: ${count('caught')} caught, ${count('missed')} missed, `
+    const late = mine.filter((job) => job.late).length;
+    process.stdout.write(`${target.program}: ${count('caught')} caught${late ? ` (${late} at the time limit)` : ''}, `
+      + `${count('missed')} missed, `
       + `${count('invalid')} not valid, ${mine.length} of ${target.places.length} places tried\n`);
   }
   if (jobs.every((job) => job.result === 'invalid')) throw new Stop('no fault was valid code: nothing ran');

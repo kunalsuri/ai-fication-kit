@@ -2,7 +2,8 @@
 """Random cases for the programs of starter.md, in one process. For test/python-properties.test.mjs.
 
 Usage, in a project that has the programs: python properties.py <plans|gate|loop> <seed> <count>
-Exit codes: 0 all cases hold. 1 a case fails: the seed, the case number and the smallest failing case are printed.
+Exit codes: 0 all cases hold. 1 a case fails: the smallest failing case and its seed are printed. This seed
+with count 1 repeats it.
 Limits: the tests, Git and the record of passed checks are stubs. Plans and rows have the forms that are made here.
 """
 import contextlib
@@ -264,7 +265,7 @@ def main(name: str, seed: str, count: str) -> int:
     make, holds = PROPERTIES[name]
     failed = []
     for number in range(int(count)):
-        case = make(random.Random(f"{seed}:{number}"))  # each case can be made again on its own
+        case = make(random.Random(int(seed) + number))  # each case has its own seed
         try:
             holds(case)
         except Exception as error:  # a crash of a program is a failure too
@@ -274,7 +275,7 @@ def main(name: str, seed: str, count: str) -> int:
     if not failed:
         return 0
     _, number, case, error = min(failed)
-    print(f"{name}: seed {seed}, case {number}\n{case}\n{error}")
+    print(f"{name}: seed {int(seed) + number}\n{case}\n{error}")
     return 1
 
 
