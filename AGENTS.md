@@ -5,6 +5,13 @@ ai-fication-kit helps the owner of an existing project to give more work to codi
 [starter.md](starter.md). An agent reads it, asks the owner for the facts that only people know, writes them down, turns
 the important ones into tests, and proves that the tests can fail. The rest of this repository checks that file.
 
+## Which project?
+
+**You must set up another project with this kit?** Then read [starter.md](starter.md) and follow its part "For the agent" in
+the owner's project folder. Stop reading here: the rest of this page is only for work on this repository.
+
+**You work on the kit itself?** Then:
+
 1. Run `node tools/orient.mjs`, then read [the index](docs/dev/index.md).
 2. Before you edit a file, run `node tools/about.mjs <file>`. It names the decisions, open problems, specs and tests.
 3. Follow the loop below. When you think that you are done, use [the finish skill](.agents/skills/finish/SKILL.md).
