@@ -18,19 +18,15 @@ Not included: a package from npm or PyPI, tests that call a model, a limit in pe
 - Real runs of Mocha, RSpec and CTest: `wiki.py` ticks a criterion when its test was skipped or is pending.
 
 ## Acceptance criteria
-- [ ] `tools/mutate.mjs` puts small faults into a copy of a program and lists each one that no test sees, with file and line. It
-  never writes into the project (test: mutate.test.mjs)
+- [ ] `tools/mutate.mjs` puts small faults into a copy of a program and lists each one that no test sees, with file and line. It never writes into the project (test: mutate.test.mjs)
 - [ ] With `--changed` it takes only the lines that differ from the default branch (test: mutate.test.mjs)
 - [ ] When the tests are red before any fault, or when no place for a fault is found, it stops with exit code 2 (test: mutate.test.mjs)
 - [ ] Random shell lines with a fixed seed: each line with which a real `bash` pushes is seen by the push gate (test: properties.test.mjs)
-- [ ] Random pages with a fixed seed: a synced copy links to the same files as its source, and `spec.mjs` changes only
-  boxes (test: properties.test.mjs)
-- [ ] Random plans with a fixed seed: `wiki.py` changes only boxes, never in a code block, and a second run changes nothing
-  (test: python-properties.test.mjs)
+- [ ] Random pages with a fixed seed: a synced copy links to the same files as its source, and `spec.mjs` changes only boxes (test: properties.test.mjs)
+- [ ] Random plans with a fixed seed: `wiki.py` changes only boxes, never in a code block, and a second run changes nothing (test: python-properties.test.mjs)
 - [ ] Random pushes with a fixed seed: the gate of a project decides as a simple model of its rules does (test: python-properties.test.mjs)
 - [ ] A skipped or pending test of Mocha, RSpec and CTest is no pass (test: loop.test.mjs)
-- [ ] The second run of all tests also uses a temporary folder with a space, a quote and a letter that is not ASCII
-  (test: clock.test.mjs)
+- [ ] The second run of all tests also uses a temporary folder with a space, a quote and a letter that is not ASCII (test: clock.test.mjs)
 - [ ] The full run takes no longer than before, measured on the same computer (owner reads)
 - [ ] The testing page says when to use each kind of test (owner reads)
 
