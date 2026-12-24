@@ -4,7 +4,8 @@
 Status: approved, 2026-12-24. The request is the approval. The owner in chat: "I need all the wiki etc ideas from Launchpad. [...]
 clearly ask user if this will be a small project or normal mid or large project. Then, we give the option to the user And show what
 happens in both options. [...] fully autonomous agentic Software development with limited human interaction They need structures
-that will help to run the loops etc."
+that will help to run the loops etc." Later on the same day: "Everyone system has python by default, so we will use it. I need all
+the structures in place so that anyone can replicate what I did in launchpad".
 
 ## Objective
 
@@ -22,10 +23,14 @@ when it needs Omar, or at the limit of rounds. He reads one report and merges on
 | --- | --- |
 | `index.md`, wiki pages with `sources`, `tests`, `decisions`, `checked_at` | Yes |
 | `log.md`, `features.md`, `layout.md`, `roadmap.md`, backlog, decisions, specs | Yes |
-| `wiki.py`: about, lint, stale, spec ticks | `loop.sh` lint, stale, tick; `harness.sh` about |
-| `.agents/rules/<area>.md`, golden rules, skills ledger-pass and wiki-lint | Yes |
-| Issue queue with a worker | The roadmap is the queue and `loop.sh run` is the worker. No GitHub account or database is needed |
-| `wiki.py graph` | No: nothing in the loop uses it |
+| `orient.py` | `.agents/tools/orient.py`, in both sizes |
+| `wiki.py`: about, lint, stale, graph, spec `--write` | `.agents/tools/wiki.py`, in both sizes |
+| The record of a full test run, and `pre_push_gate.py` | `.agents/tools/check.py`, for each agent and not only Claude Code |
+| `.agents/README.md`, `rules/`, `reference/` (golden rules, project, testing, CI, method) | Yes |
+| Skills pre-push, ledger-pass, wiki-lint | `finish`, `ledger-pass`, `wiki-lint`, and also `review` and `loop` |
+| `D-nn` decisions with an index table, `B-nn` backlog rows with a status | Yes, in both sizes |
+| CI, ruleset, pull request template | Yes |
+| Issue queue with a worker | The roadmap is the queue and `.agents/tools/loop.py run` is the worker. No GitHub account or database is needed |
 
 Not included: more than one agent at the same time, a merge without the owner, a loop in the cloud on a schedule.
 
@@ -54,6 +59,11 @@ branch. It stops at `OWNER` and `DONE`, after two rounds without a change, when 
 **`loop.sh tick <plan>`** runs the test of each open criterion and ticks what passes. The name must be in the output of the run: a run
 of nothing is no pass.
 
+**Python, and one file for the facts of the project** (added after the owner's second message). All programs are Python 3.9 or newer,
+standard library only, in `.agents/tools/`. Where the text above says `loop.sh next`, `run` and `delivered` it is now `loop.py`;
+`lint`, `stale` and `tick` are `wiki.py lint`, `stale` and `spec --write`; `harness.sh` is `orient.py`, `wiki.py about` and `check.py`.
+A program has no place to fill: the facts are in `.agents/project.json`. So a program is copied byte for byte.
+
 ## Acceptance criteria
 
 The choice:
@@ -75,6 +85,13 @@ The setup:
 - [x] The filled templates of Full give a project that passes `lint`, its own check and `tools/check-setup.mjs`, and `next` prints a first step (test: full-setup.test.mjs)
 - [x] The Full part has the steps to make the wiki, the rules for areas and the roadmap from the project and the owner's answers, and shows the owner the command, the limits and the possible cost before the first loop (test: full-setup.test.mjs)
 
+Python and the rest of the Launchpad structure:
+
+- [ ] The programs are Python, standard library only, have no `[[FILL`, and do what the shell programs did (test: loop.test.mjs)
+- [ ] `check.py` records a commit that passed, and the push hook stops one that did not (test: harness.test.mjs)
+- [ ] One command takes all programs of the chosen size out of `starter.md`, byte for byte (test: programs.test.mjs)
+- [ ] The filled templates of Full have each part of the table above, and `wiki.py lint` checks `D-nn` and the links from the index (test: full-setup.test.mjs)
+
 The proof:
 
 - [ ] A trial with real agents: a Full setup in an empty folder, and a loop that takes at least two roadmap rows to a delivered branch without a person. The record is in the pull request (owner reads)
@@ -82,12 +99,14 @@ The proof:
 ## Choices
 
 - Two sizes and not three. Medium and large need the same parts; the wiki grows with the project.
-- The loop is a shell program and calls the agent's own command, so it is not tied to one agent. Only Claude Code is tried.
+- The loop calls the agent's own command, so it is not tied to one agent. Only Claude Code is tried.
 - One branch for one approved roadmap. A second feature can need the first one, and the owner merges only at the end.
 - The review is a new session because each round is a new session. The writer cannot review itself.
 
 ## Progress
 
 - 2026-12-24: plan. Next step: tests and programs.
+- 2026-12-24: shell programs, templates and tests: 10 of 10 criteria. The owner then asked for Python and all structures of Launchpad: four
+  new criteria. Next step: port the programs.
 
 ## Tried and failed
