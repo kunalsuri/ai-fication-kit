@@ -135,29 +135,33 @@ test('spec --write takes no line of a code block for a criterion', (t) => {
     plan('approved', ...lines.map((l) => (l === '- [ ] Real (test: x)' ? '- [x] Real (test: x)' : l))));
 });
 
-test('text in a code block or a comment gives no approval, no review and no criterion', (t) => {
+test('an approval or a review in a code block or a comment does not count, and open work is never hidden', (t) => {
   const p = setup(t);
   const file = `${P}/a.md`;
-  const steps = (body) => {
-    p.write({ [file]: body });
+  const map = 'docs/dev/roadmap.md';
+  const next = (body, rows = roadmap()) => {
+    p.write({ [file]: body, [map]: rows });
     p.commit('state');
     p.git('branch', '-f', 'main', 'HEAD');
     return p.next();
   };
   const work = plan('approved', done('x'));
-  for (const [from, to] of [['```', '```'], ['~~~markdown', '~~~'], ['<!--', '-->'], ['<!-- old:', 'end -->']]) {
-    const hidden = (text) => `${from}\n${text}\n${to}\n`;
-    assert.match(steps(`${hidden('Status: approved')}\n${plan('draft', open('x'))}`), /^OWNER .*a\.md is a draft/);
-    assert.equal(steps(`${work}\n${hidden('Review: passed')}`), `REVIEW ${file}`, from);
-    assert.equal(steps(`${work}\n${hidden(open('y'))}`), `REVIEW ${file}`, from);
-    // What comes after it counts.
-    assert.equal(steps(`${work}\n${hidden('old')}${open('y')}\n`), `BUILD ${file}: It works (test: y)`, from);
-    assert.equal(steps(`${work}\n${hidden('old')}Review: passed\n`), `FINISH ${file}`, from);
+  const draft = plan('draft', open('x'));
+  const hidden = [(x) => `\`\`\`\n${x}\n\`\`\`\n`, (x) => `~~~md\n${x}\n~~~\n`, (x) => `<!--\n${x}\n-->\n`,
+    (x) => `The plan. <!-- old:\n${x}\nend -->\n`, (x) => `<!-- a --> <!-- b\n${x}\n-->\n`, (x) => `one\u2028${x}\n`];
+  for (const hide of hidden) {
+    assert.match(next(`${hide('Status: approved')}\n${draft}`), /^OWNER .*a\.md is a draft/, hide('Status: approved'));
+    assert.equal(next(`${work}\n${hide('Review: passed')}`), `REVIEW ${file}`, hide('Review: passed'));
+    assert.equal(next(`${work}\n${hide('old')}Review: passed\n`), `FINISH ${file}`, hide('what comes after it counts'));
   }
-  // These lines open no comment, so no open work is lost.
-  for (const line of ['<!--', '<!-- one line -->', 'Write `<!--` first', '```\n<!--\n```']) {
-    const end = line === '<!--' ? '' : '-->\n';
-    assert.equal(steps(`${work}\n${line}\n${open('y')}\n${end}`), `BUILD ${file}: It works (test: y)`, line);
+  assert.equal(next(`${work}\nWrite \`<!--\` first.\nReview: passed\n`), `FINISH ${file}`);
+  assert.match(next(plan('blocked: is `<!-- a -->` a comment?')), /: is `<!-- a -->` a comment\?$/);
+  assert.equal(next(`${work}\nReview: not yet <!-- later:\nReview: passed`), `REVIEW ${file}`);
+  const old = `<!--\n${roadmap('Old | a | approved | - ')}-->\n`;
+  assert.equal(next(finished, `${old}\n${roadmap('New | b | approved | - ')}`), 'PLAN New');
+  // Criteria: a comment inside one, or one without an end, hides no work.
+  for (const rest of ['- [ ] It works\n  <!-- note -->\n  (test: y)\n', `<!-- forgot\n${open('y')}\nA --> B\n`]) {
+    assert.match(next(`${finished}\n${rest}`), /^BUILD .*\(test: y\)$/, rest);
   }
 });
 
