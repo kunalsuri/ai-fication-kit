@@ -188,14 +188,17 @@ function messageFaults(starter, pages) {
 function approvalFaults(text) {
   const templates = parseTemplates(text);
   const loop = part(templates.get('AGENTS.md')?.body ?? '', '##', 'The loop');
+  const stops = part(templates.get('AGENTS.md')?.body ?? '', '##', 'Stop and ask');
   const [, work] = messages(text);
   return [
     ...order(loop, [/2\. \*\*Specify\.\*\*/, /work breaks no decision, the request is the approval: go on\./,
-      /Stop for the owner's yes only if you must guess/, /without breaking a decision\./, /3\. \*\*Build/]),
+      /Stop for the owner's yes (?=only if you must guess)/, /only if .*cannot be done without breaking a decision\. The stop list below still applies\./, /3\. \*\*Build/]),
     ...(/stop\s+for/.test(work ?? 'stop for') ? ['the work message stops the agent each time'] : []),
     ...missing([
       ['spec template', templates.get('docs/dev/specs/TEMPLATE.md')?.body ?? '', /or when the request is the approval/],
-      ['how to read the plan first', part(text, '##', 'For the person'), /read the plan first, add this line/],
+      ['how to read the plan first', part(text, '##', 'For the person'), /a decision\. If you want to read the plan first, add this line/],
+      ['a new package', stops, /adds a package that the owner did not name or approve/],
+      ['the scope', stops, /outside what the owner asked for or approved/],
       ['the setup stops', step(text, 3), /\*\*Stop here\. Continue only after the owner approves\.\*\*/],
     ]),
   ];
@@ -209,6 +212,10 @@ test('a clear request is the approval, and the agent stops only for a guess or a
     bad(STARTER, /or when the\s+request is the approval/, ''),
     bad(STARTER, 'notice that it works>.\n', 'notice that it works>.\nWrite the spec and stop for my approval.\n'),
     bad(STARTER, 'read the plan first, add this line', 'read more'),
+    bad(STARTER, 'If you want to read the plan first', 'Always stop. If you want to read the plan first'),
+    bad(STARTER, 'The stop list below still applies.', ''),
+    bad(STARTER, /that the owner did not name or\s+approve/, 'that the spec does not name'),
+    bad(STARTER, 'outside what the owner asked for or approved', 'outside the spec'),
     bad(STARTER, '**Stop here. Continue only after the owner approves.**', 'Go on.'),
   ];
   for (const [i, copy] of copies.entries()) assert.notDeepEqual(approvalFaults(copy), [], `copy ${i}`);

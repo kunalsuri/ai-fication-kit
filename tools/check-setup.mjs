@@ -26,8 +26,9 @@
  *   `Where:`, `Test:` or `Proof:`. The tool lists other sections and does not check them.
  * - "Names the test" means: the name is in the output, on a line that does not report a pass. The tool knows the
  *   pass lines of common test tools only.
- * - It knows the CI files of GitHub, GitLab, CircleCI, Travis, Jenkins, Azure, Bitbucket and AppVeyor. It reads them as
- *   text: it cannot know if CI is on, or if a script in the CI file runs the check.
+ * - It knows the usual CI files of common hosts (CI_FILES and CI_FOLDERS below). A file of another host, or in another
+ *   place, gives a fault. It reads the files as text: it does not know if CI is on, if a script in the file runs the check,
+ *   or if the file ignores a red check (`npm test || true`).
  * - An absolute symbolic link in the project still points to its old target in a copy. A `.git` file (a worktree)
  *   still points to the old Git folder. A check command that writes through one of them can change the project.
  */
@@ -47,8 +48,10 @@ const PROOF = /^in (`+)(.+?)\1 replace (`+)(.+?)\3 with (`+)(.*?)\5\.?$/;
 const GO_LINE = /^\s*(=== (RUN|PAUSE|CONT|NAME)\b|--- (PASS|SKIP):)/;
 const PASS_LINE = /^\s*(# Subtest:|ok \d|[✔✓﹣]|PASS(ED)?\b)|(\.\.\. ok|\bPASSED(\s+\[\s*\d+%\])?)\s*$/;
 
-const CI = [/^\.github\/workflows\/[^/]+\.ya?ml$/, /^\.gitlab-ci\.ya?ml$/, /^\.circleci\/config\.ya?ml$/,
-  /^\.travis\.ya?ml$/, /^Jenkinsfile$/, /^azure-pipelines\.ya?ml$/, /^bitbucket-pipelines\.ya?ml$/, /^\.?appveyor\.ya?ml$/];
+const CI_FILES = ['.gitlab-ci.yml', '.circleci/config.yml', '.travis.yml', 'Jenkinsfile', 'azure-pipelines.yml',
+  'bitbucket-pipelines.yml', 'appveyor.yml', '.appveyor.yml', '.woodpecker.yml', '.drone.yml', '.buildkite/pipeline.yml',
+  '.cirrus.yml', '.semaphore/semaphore.yml', 'cloudbuild.yml', 'cloudbuild.yaml'];
+const CI_FOLDERS = ['.github/workflows', '.forgejo/workflows', '.gitea/workflows', '.woodpecker'];
 
 const read = (path) => readFileSync(path, 'utf8').replace(/^\uFEFF/, '');
 const isFile = (path) => existsSync(path) && statSync(path).isFile();
@@ -267,6 +270,20 @@ async function prove(dir, command, { test, file, text, broken }, limit) {
   });
 }
 
+/** The CI files of known hosts in the project, as paths with `/`. */
+export function ciFiles(dir) {
+  const inFolders = CI_FOLDERS.filter((folder) => existsSync(join(dir, folder)) && statSync(join(dir, folder)).isDirectory())
+    .flatMap((folder) => readdirSync(join(dir, folder)).filter((name) => /\.ya?ml$/.test(name)).map((name) => `${folder}/${name}`));
+  return [...inFolders, ...CI_FILES].filter((path) => isFile(join(dir, path)));
+}
+
+/** True when a line of a CI file has the command as whole words. Lines that are a comment do not count. */
+export function runsCommand(text, command) {
+  const exact = command.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const whole = new RegExp(`(?<![\\w./:-])${exact}(?![\\w./:-])`);
+  return text.split(/\r?\n/).some((line) => !/^\s*(#|\/\/)/.test(line) && whole.test(line));
+}
+
 /** Check the project in `folder`. `say` gets each output line. Returns true when there is no fault. */
 export async function checkSetup(folder, say = console.log, limit = LIMIT) {
   const dir = realpathSync(folder);
@@ -317,12 +334,11 @@ export async function checkSetup(folder, say = console.log, limit = LIMIT) {
   if (!rows.length) fault('paths', 'AGENTS.md has no "Where to look" table');
   else report('paths', gone.map((path) => `not in the project: ${path}`), 'the paths in the table exist');
 
-  const ci = walk(dir).map((path) => relative(dir, path).split(sep).join('/'))
-    .filter((path) => CI.some((form) => form.test(path)));
+  const ci = ciFiles(dir);
   const line = /\*\*The check, before every commit:\*\*[ \t]*(`+)(.+?)\1/.exec(agents);
   const command = line && unpad(line[1], line[2]).trim();
-  const runs = ci.filter((path) => command && read(join(dir, path)).includes(command));
-  if (!ci.length) fault('ci', 'no CI file, so nothing runs the check where the agent does not control it');
+  const runs = ci.filter((path) => command && runsCommand(read(join(dir, path)), command));
+  if (!ci.length) fault('ci', 'no CI file of a known host. The check must run where the agent does not control it');
   else if (runs.length) ok('ci', `${runs.join(', ')} has the check command`);
   else say(`note   ci: no CI file has the check command. Look if CI runs it: ${ci.join(', ')}`);
   let passes = false;

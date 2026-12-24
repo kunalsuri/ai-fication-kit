@@ -25,16 +25,22 @@ approval of the plan. The loop of this repository does not change.
 
 ## Choices
 
-- The text of the loop is word for word the text of setup E in the simulation, because only that text was tested.
+- The text of step 2 is the text of setup E in the simulation, because that text was tested, plus one sentence: "The stop
+  list below still applies."
+- The stop list now says "that the owner did not name or approve" and not "that the spec does not name". Before, an agent could
+  name a package in its own spec and go on.
 - The work message no longer says "stop for my approval". The page tells the owner what to add for a plan first.
 - A CI file without the check command is only a note: CI can run the same check through a script.
-- The tool knows the CI files of common hosts. It cannot know if CI is on.
+- The tool knows the CI files of common hosts. It cannot know if CI is on. A project with another host gets a fault that names
+  this limit.
 
 ## Progress
 
 - 2026-12-24: built. The new tests failed first for the right reason. The tool gives the right answer on all 11 setups of the
-  simulation: FAULT for the 6 without a CI file, GOOD for the 5 others. Next: review, full run, CI.
-- Not run: agents with the final texts. The simulation tested only the text of the loop, not the new work message and not the new
-  comment in the spec template.
+  simulation: FAULT for the 6 without a CI file, GOOD for the 5 others. A second agent
+  reviewed it: two blocking findings in the approval text and five others, all corrected with a test, except the pages. Next: the owner
+  reads the new sentences and merges.
+- Not run: agents with the final texts. The simulation tested only the text of step 2, in trap tasks. No run tested that an agent
+  with this text stops when a request breaks a decision, or for a new package.
 
 ## Tried and failed

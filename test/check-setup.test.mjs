@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { exec, project, ROOT } from './helpers/repo.mjs';
-import { checkSetup, names } from '../tools/check-setup.mjs';
+import { checkSetup, ciFiles, names, runsCommand } from '../tools/check-setup.mjs';
 
 const agents = ({ record = 'docs/dev/decisions.md', command = 'node --test', extra = '' } = {}) => `# AGENTS.md
 ## Where to look
@@ -102,16 +102,43 @@ test('check-setup reports an open FILL place outside the spec template', (t) => 
 test('check-setup reports a project without a CI file', (t) => {
   const { code, out } = check(t, { '.github/workflows/check.yml': null, '.github/workflows/notes.md': 'node --test\n' });
   assert.equal(code, 1);
-  assert.match(out, /^FAULT +ci: no CI file/m);
+  assert.match(out, /^FAULT +ci: no CI file of a known host/m);
   assert.match(out, /^ok +proof:/m, 'the other checks still run');
 });
 
 test('check-setup accepts the CI file of another host', (t) => {
-  for (const file of ['.gitlab-ci.yml', '.circleci/config.yml', '.github/workflows/tests.yaml', 'Jenkinsfile']) {
-    const { code, out } = check(t, { '.github/workflows/check.yml': null, [file]: 'script: node --test\n' });
-    assert.equal(code, 0, out);
-    assert.ok(out.includes(`${file} has the check command`), out);
+  const app = files();
+  delete app['.github/workflows/check.yml'];
+  for (const file of ['.github/workflows/tests.yaml', '.forgejo/workflows/a.yml', '.gitea/workflows/a.yml', '.gitlab-ci.yml',
+    '.circleci/config.yml', '.travis.yml', 'Jenkinsfile', 'azure-pipelines.yml', 'bitbucket-pipelines.yml', 'appveyor.yml',
+    '.appveyor.yml', '.woodpecker.yml', '.woodpecker/a.yaml', '.drone.yml', '.buildkite/pipeline.yml', '.cirrus.yml',
+    '.semaphore/semaphore.yml', 'cloudbuild.yaml']) {
+    const { dir } = project(t, { git: false, files: { ...app, [file]: 'script: node --test\n' } });
+    assert.deepEqual(ciFiles(dir), [file]);
   }
+  const { dir } = project(t, { git: false, files: { ...app, 'lib/.travis.yml': '', '.github/workflows/a.txt': '' } });
+  assert.deepEqual(ciFiles(dir), []);
+});
+
+test('check-setup finds a CI file that is a link', (t) => {
+  const { dir } = project(t, { git: false, files: { 'ci/a.yml': 'script: node --test\n' } });
+  try {
+    symlinkSync(join(dir, 'ci', 'a.yml'), join(dir, '.gitlab-ci.yml'));
+  } catch {
+    return t.skip('this system cannot make symbolic links');
+  }
+  assert.deepEqual(ciFiles(dir), ['.gitlab-ci.yml']);
+});
+
+test('check-setup finds the check command in a CI file only as whole words outside a comment', () => {
+  for (const text of ['run: npm test', 'run: npm ci && npm test\r\n', '- "npm test"', 'run: |\n  npm test\n', '(npm test)']) {
+    assert.equal(runsCommand(text, 'npm test'), true, text);
+  }
+  for (const text of ['npm test-docs', 'npm test:unit', 'npm tests', 'pnpm test', '  # npm test', '// npm test', 'npm  test']) {
+    assert.equal(runsCommand(text, 'npm test'), false, text);
+  }
+  assert.equal(runsCommand('run: a.b -s . -t .\n', 'a.b -s . -t .'), true);
+  assert.equal(runsCommand('run: axb -s . -t .\n', 'a.b -s . -t .'), false);
 });
 
 test('check-setup gives a note when no CI file has the check command', (t) => {

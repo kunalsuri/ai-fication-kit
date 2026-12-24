@@ -220,7 +220,7 @@ Before you change a file, search for its name in the decisions. Code that looks 
 2. **Specify.** Copy `docs/dev/specs/TEMPLATE.md`. Write criteria that a test can check. Commit it on a new branch. If the
    request says what the owner wants and the work breaks no decision, the request is the approval: go on. Stop for the
    owner's yes only if you must guess what the owner wants, or if the request cannot be done without breaking a decision.
-   A small correction (one cause, no new behaviour) needs no spec.
+   The stop list below still applies. A small correction (one cause, no new behaviour) needs no spec.
 3. **Build one criterion at a time.** Write the test, see it fail for the right reason, make the smallest change that
    passes, run the check, commit. Tick a criterion only when its test passes.
 4. **Review.** Ask an agent session that did not write the code. Give it only the spec, the diff and this file. Correct
@@ -234,10 +234,10 @@ write it under Choices in the spec.
 ## Stop and ask the owner when
 
 - The same check fails three times and you have no new evidence about the cause.
-- The work needs something outside the approved scope.
+- The work needs something outside what the owner asked for or approved.
 - A test or a decision looks wrong. Say why. Do not change it yourself.
-- The next action deletes data, costs money, needs a password or key, adds a package that the spec does not name, or
-  publishes anything except this branch and its pull request.
+- The next action deletes data, costs money, needs a password or key, adds a package that the owner did not name or
+  approve, or publishes anything except this branch and its pull request.
 - [[FILL: each answer to "What needs your permission first?", or remove this line]]
 
 ## Rules
