@@ -42,7 +42,8 @@ Start with two or three facts. You can add more when you need them.
 
 ## After the setup
 
-**You keep two decisions:** you approve the plan, and you merge. Between them the agent can work alone.
+**You keep two decisions:** you say what you want, and you merge. Between them the agent can work alone. It stops and asks if it
+must guess, if the request breaks a decision, or for a point on the stop list in `AGENTS.md`.
 
 **When a rule test fails** in later work, do not let the agent change the test. Either the change is wrong, or the rule is old. If
 the rule is old, say so. The agent then writes a new decision, marks the old one as replaced, and changes the test with it.

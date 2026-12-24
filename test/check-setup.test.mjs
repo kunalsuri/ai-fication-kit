@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { exec, project, ROOT } from './helpers/repo.mjs';
-import { checkSetup, names } from '../tools/check-setup.mjs';
+import { checkSetup, ciFiles, names, runsCommand } from '../tools/check-setup.mjs';
 
 const agents = ({ record = 'docs/dev/decisions.md', command = 'node --test', extra = '' } = {}) => `# AGENTS.md
 ## Where to look
@@ -45,6 +45,7 @@ test('a weak test', () => assert.ok(tax(100)));
 `,
   'docs/dev/decisions.md': `# Decisions\n${entry()}${TEXT_ONLY}${OPEN}`,
   'docs/dev/specs/TEMPLATE.md': '# Spec: [[FILL: name]]\n',
+  '.github/workflows/check.yml': 'jobs:\n  check:\n    steps:\n      - run: |\n          node --test\n',
 });
 
 /** Make the project in a subfolder `app`, apply the changes (null removes a file), and run the tool on it. */
@@ -62,12 +63,12 @@ const decided = (...entries) => ({ 'docs/dev/decisions.md': `# Decisions\n${entr
 test('check-setup accepts a good setup, lists text rules and changes nothing', (t) => {
   const { code, out, app } = check(t);
   assert.equal(code, 0, out);
-  for (const name of ['files', 'filled', 'paths', 'check', 'rules', 'proof']) {
+  for (const name of ['files', 'filled', 'paths', 'ci', 'check', 'rules', 'proof']) {
     assert.match(out, new RegExp(`^ok +${name}:`, 'm'));
   }
   assert.match(out, /only text: "New packages need a yes"/);
   assert.equal(readFileSync(join(app, 'src/tax.mjs'), 'utf8'), files()['src/tax.mjs']);
-  assert.deepEqual(readdirSync(app).sort(), ['AGENTS.md', 'CLAUDE.md', 'docs', 'src', 'test']);
+  assert.deepEqual(readdirSync(app).sort(), ['.github', 'AGENTS.md', 'CLAUDE.md', 'docs', 'src', 'test']);
 });
 
 test('check-setup reports missing files and a CLAUDE.md without the import', (t) => {
@@ -96,6 +97,55 @@ test('check-setup reports an open FILL place outside the spec template', (t) => 
   const { code, out } = check(t, { '.github/workflows/check.yml': 'run: [[FILL: command]]\n' });
   assert.equal(code, 1);
   assert.match(out, /^FAULT +filled: .*check\.yml/m);
+});
+
+test('check-setup reports a project without a CI file', (t) => {
+  const { code, out } = check(t, { '.github/workflows/check.yml': null, '.github/workflows/notes.md': 'node --test\n' });
+  assert.equal(code, 1);
+  assert.match(out, /^FAULT +ci: no CI file of a known host/m);
+  assert.match(out, /^ok +proof:/m, 'the other checks still run');
+});
+
+test('check-setup accepts the CI file of another host', (t) => {
+  const app = files();
+  delete app['.github/workflows/check.yml'];
+  for (const file of ['.github/workflows/tests.yaml', '.forgejo/workflows/a.yml', '.gitea/workflows/a.yml', '.gitlab-ci.yml',
+    '.circleci/config.yml', '.travis.yml', 'Jenkinsfile', 'azure-pipelines.yml', 'bitbucket-pipelines.yml', 'appveyor.yml',
+    '.appveyor.yml', '.woodpecker.yml', '.woodpecker/a.yaml', '.drone.yml', '.buildkite/pipeline.yml', '.cirrus.yml',
+    '.semaphore/semaphore.yml', 'cloudbuild.yaml']) {
+    const { dir } = project(t, { git: false, files: { ...app, [file]: 'script: node --test\n' } });
+    assert.deepEqual(ciFiles(dir), [file]);
+  }
+  const { dir } = project(t, { git: false, files: { ...app, 'lib/.travis.yml': '', '.github/workflows/a.txt': '' } });
+  assert.deepEqual(ciFiles(dir), []);
+});
+
+test('check-setup finds a CI file that is a link', (t) => {
+  const { dir } = project(t, { git: false, files: { 'ci/a.yml': 'script: node --test\n' } });
+  try {
+    symlinkSync(join(dir, 'ci', 'a.yml'), join(dir, '.gitlab-ci.yml'));
+  } catch {
+    return t.skip('this system cannot make symbolic links');
+  }
+  assert.deepEqual(ciFiles(dir), ['.gitlab-ci.yml']);
+});
+
+test('check-setup finds the check command in a CI file only as whole words outside a comment', () => {
+  for (const text of ['run: npm test', 'run: npm ci && npm test\r\n', '- "npm test"', 'run: |\n  npm test\n', '(npm test)']) {
+    assert.equal(runsCommand(text, 'npm test'), true, text);
+  }
+  for (const text of ['npm test-docs', 'npm test:unit', 'npm tests', 'pnpm test', '  # npm test', '// npm test', 'npm  test']) {
+    assert.equal(runsCommand(text, 'npm test'), false, text);
+  }
+  assert.equal(runsCommand('run: a.b -s . -t .\n', 'a.b -s . -t .'), true);
+  assert.equal(runsCommand('run: axb -s . -t .\n', 'a.b -s . -t .'), false);
+});
+
+test('check-setup gives a note when no CI file has the check command', (t) => {
+  const { code, out } = check(t, { '.github/workflows/check.yml': 'run: deploy the site\n# not node  --testing\n' });
+  assert.equal(code, 0, out);
+  assert.match(out, /^note +ci: no CI file has the check command.*check\.yml/m);
+  assert.doesNotMatch(out, /^ok +ci:/m);
 });
 
 test('check-setup reports a path or link in the table that does not exist', (t) => {
@@ -234,6 +284,7 @@ test('the example invoice hides each owner fact from its tests, and a rule test 
     'app/AGENTS.md': agents(),
     'app/test/rules.test.js': RULES,
     'app/docs/dev/specs/TEMPLATE.md': '# Spec\n',
+    'app/.github/workflows/check.yml': 'run: node --test\n',
     'app/docs/dev/decisions.md': FACTS.map(([name, file, from, to]) =>
       `## ${name}\n\n- Test: \`${name}\`\n`
       + `- Proof: in \`${file}\` replace \`${from}\` with \`${to || ' '}\`\n`).join('\n'),
@@ -255,6 +306,7 @@ test('the last line counts proven, not proven, text and unchecked entries', asyn
     'AGENTS.md': '# A\n\n## Where to look\n\n| You need | Go to |\n| --- | --- |\n'
       + '| What was decided | `d.md` |\n| Work in progress | `specs/` |\n\n'
       + '- **The check, before every commit:** `node --test`\n',
+    '.gitlab-ci.yml': 'script: node --test\n',
     'specs/TEMPLATE.md': '# S\n', 'a.mjs': 'export const a = 1;\n',
     'a.test.mjs': "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\n"
       + "import { a } from './a.mjs';\ntest('a is one', () => assert.equal(a, 1));\n",

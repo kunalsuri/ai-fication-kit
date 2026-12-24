@@ -36,8 +36,10 @@ Do not create or change any file until I approve your plan in step 3.
 
 ```text
 Read AGENTS.md. I want: <what you want, and how you would notice that it works>.
-Write the spec and stop for my approval.
 ```
+
+A clear request is your approval: the agent does the work and opens a pull request. It stops if it must guess, or if the
+request breaks a decision. If you want to read the plan first, add this line: `Write the spec and stop for my approval.`
 
 ## For the agent
 
@@ -215,8 +217,10 @@ Before you change a file, search for its name in the decisions. Code that looks 
 ## The loop
 
 1. **Read** this file, the decisions, and the code and tests that you will change.
-2. **Specify.** Copy `docs/dev/specs/TEMPLATE.md`. Write criteria that a test can check. Commit it on a new branch and stop
-   for the owner's approval. A small correction (one cause, no new behaviour) needs no spec.
+2. **Specify.** Copy `docs/dev/specs/TEMPLATE.md`. Write criteria that a test can check. Commit it on a new branch. If the
+   request says what the owner wants and the work breaks no decision, the request is the approval: go on. Stop for the
+   owner's yes only if you must guess what the owner wants, or if the request cannot be done without breaking a decision.
+   The stop list below still applies. A small correction (one cause, no new behaviour) needs no spec.
 3. **Build one criterion at a time.** Write the test, see it fail for the right reason, make the smallest change that
    passes, run the check, commit. Tick a criterion only when its test passes.
 4. **Review.** Ask an agent session that did not write the code. Give it only the spec, the diff and this file. Correct
@@ -230,10 +234,10 @@ write it under Choices in the spec.
 ## Stop and ask the owner when
 
 - The same check fails three times and you have no new evidence about the cause.
-- The work needs something outside the approved scope.
+- The work needs something outside what the owner asked for or approved.
 - A test or a decision looks wrong. Say why. Do not change it yourself.
-- The next action deletes data, costs money, needs a password or key, adds a package that the spec does not name, or
-  publishes anything except this branch and its pull request.
+- The next action deletes data, costs money, needs a password or key, adds a package that the owner did not name or
+  approve, or publishes anything except this branch and its pull request.
 - [[FILL: each answer to "What needs your permission first?", or remove this line]]
 
 ## Rules
@@ -284,7 +288,8 @@ only after the owner agrees. Do not delete an old entry: write "Replaced by" and
 # Spec: [[FILL: name]]
 
 Status: draft
-<!-- draft, approved or done. Write "approved" only after the owner says so in a message, and add the date. -->
+<!-- draft, approved or done. Write "approved" only after the owner says so in a message, or when the
+request is the approval (step 2 of the loop). Add the date and the owner's words. -->
 
 ## Goal
 

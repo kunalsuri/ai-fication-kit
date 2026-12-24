@@ -184,6 +184,43 @@ function messageFaults(starter, pages) {
   ]);
 }
 
+/** A clear request is the approval. Only the setup itself (step 3) stops each time. */
+function approvalFaults(text) {
+  const templates = parseTemplates(text);
+  const loop = part(templates.get('AGENTS.md')?.body ?? '', '##', 'The loop');
+  const stops = part(templates.get('AGENTS.md')?.body ?? '', '##', 'Stop and ask');
+  const [, work] = messages(text);
+  return [
+    ...order(loop, [/2\. \*\*Specify\.\*\*/, /work breaks no decision, the request is the approval: go on\./,
+      /Stop for the owner's yes (?=only if you must guess)/, /only if .*cannot be done without breaking a decision\. The stop list below still applies\./, /3\. \*\*Build/]),
+    ...(/stop\s+for/.test(work ?? 'stop for') ? ['the work message stops the agent each time'] : []),
+    ...missing([
+      ['spec template', templates.get('docs/dev/specs/TEMPLATE.md')?.body ?? '', /or when the request is the approval/],
+      ['how to read the plan first', part(text, '##', 'For the person'), /a decision\. If you want to read the plan first, add this line/],
+      ['a new package', stops, /adds a package that the owner did not name or approve/],
+      ['the scope', stops, /outside what the owner asked for or approved/],
+      ['the setup stops', step(text, 3), /\*\*Stop here\. Continue only after the owner approves\.\*\*/],
+    ]),
+  ];
+}
+
+test('a clear request is the approval, and the agent stops only for a guess or a broken decision', () => {
+  assert.deepEqual(approvalFaults(STARTER), []);
+  const copies = [
+    bad(STARTER, 'the request is the approval: go on', 'ask the owner'),
+    bad(STARTER, 'only if you must guess', 'each time, also if you must not guess'),
+    bad(STARTER, /or when the\s+request is the approval/, ''),
+    bad(STARTER, 'notice that it works>.\n', 'notice that it works>.\nWrite the spec and stop for my approval.\n'),
+    bad(STARTER, 'read the plan first, add this line', 'read more'),
+    bad(STARTER, 'If you want to read the plan first', 'Always stop. If you want to read the plan first'),
+    bad(STARTER, 'The stop list below still applies.', ''),
+    bad(STARTER, /that the owner did not name or\s+approve/, 'that the spec does not name'),
+    bad(STARTER, 'outside what the owner asked for or approved', 'outside the spec'),
+    bad(STARTER, '**Stop here. Continue only after the owner approves.**', 'Go on.'),
+  ];
+  for (const [i, copy] of copies.entries()) assert.notDeepEqual(approvalFaults(copy), [], `copy ${i}`);
+});
+
 test('the file table in step 4 names the same files as the template headings', () => {
   assert.deepEqual(tableFaults(STARTER), []);
   assert.deepEqual(tableFaults(bad(STARTER, '| `CLAUDE.md` |', '| `GEMINI.md` |')),
@@ -261,7 +298,7 @@ test('the messages for the owner are the same in README.md and docs/getting-star
     const changed = { ...pages, [page]: bad(pages[page], 'approve your plan', 'see your plan') };
     assert.deepEqual(messageFaults(STARTER, changed), [`${page}: another start message`]);
   }
-  const work = bad(pages['docs/getting-started.md'], 'Write the spec and stop', 'Write the spec');
+  const work = bad(pages['docs/getting-started.md'], 'I want: <what you want', 'Do: <what you want');
   assert.equal(messageFaults(STARTER, { 'docs/getting-started.md': work }).length, 1);
 });
 

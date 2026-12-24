@@ -49,12 +49,12 @@ You need a project in Git and an agent that can read files, edit files and run c
 | `AGENTS.md` | A short start page for each agent: where to look, the check command, when to stop and ask |
 | `CLAUDE.md` | One line that shows the start page to Claude Code |
 | Decisions | What you said and why, with the test for each rule and the way to break it |
-| A form for plans | You approve a plan before the agent writes code |
+| A form for plans | You can read what the agent will do, and what it did. A clear request needs no extra approval |
 | Rule tests | They fail when somebody breaks a rule |
 | A CI check | It runs the tests where the agent does not control them |
 
-The agent adds to files that exist. It must not overwrite them. Your decisions stay yours: you approve the plan, and you
-merge.
+The agent adds to files that exist. It must not overwrite them. Your decisions stay yours: you approve the plan of the
+setup, you say what you want, and you merge.
 
 ## What is not proven
 
