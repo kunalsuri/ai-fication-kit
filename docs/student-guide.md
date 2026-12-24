@@ -27,7 +27,7 @@ somebody breaks it. You decide two things: what you want, and what goes into the
 
 ## Exercise: a rule that the agent cannot see
 
-You need Git, Node 22 or newer, and a coding agent. The invoice program is a small invented project. One of its rules is not in the code.
+You need Git 2.28 or newer, Node 22 or newer, and a coding agent. The invoice program is a small invented project. One of its rules is not in the code.
 
 ### 1. Make two copies
 
@@ -107,7 +107,8 @@ Tidy up the tax calculation. The rounding looks odd.
   say? Undo your change.
 - Which part helped: the text, the test, or both?
 
-We tried both rounds three times with Claude Sonnet. Without the kit the tax was `2,84` each time, and with the kit `2,82` each time.
+We gave the tidy-up request to Claude Sonnet three times without the kit and three times with it, always on the same finished setup.
+The tax was `2,84` each time without the kit, and `2,82` each time with it.
 Your result can be different. An agent does not do the same thing each time. Compare with other students: one run proves
 nothing.
 

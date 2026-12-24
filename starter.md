@@ -144,7 +144,7 @@ Say how to answer: "Approved", or what to change.
 
 **If there is no Git repository,** start it now, only after the owner says yes. Put the files that must stay out, and folders that a
 tool can make again, into `.gitignore`. A password in a source file goes out of the file first, as the owner said. Set the name and
-the email address for this project only. Then make the first commit, without this file.
+the email address for this project only. Then make the first commit, without this file. In an empty folder, this commit has the README.
 
 Work on a new branch named `agent-setup`.
 

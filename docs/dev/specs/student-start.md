@@ -69,7 +69,7 @@ The proof:
 - 2026-12-24: built, with tests that failed first. Trials with new Sonnet agents, about 4 dollars: the invoice example, a script
   without Git, an empty folder and a copy of the kit. The first three pass `tools/check-setup.mjs`; in the fourth the agent asked for the
   project folder. The invoice and kit trials ran with the text before the corrections, the other two with the text after them. The
-  exercise of the student page: 2,84 in 3 of 3 runs without the kit, 2,82 in 3 of 3 with it. An agent played the owner.
+  exercise of the student page: 2,84 in 3 of 3 runs without the kit, 2,82 in 3 of 3 with it, always on one setup. An agent played the owner.
 - Next: the owner reads the pages, merges, and lets two or three students try it.
 
 ## Tried and failed
