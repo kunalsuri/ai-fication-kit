@@ -1550,7 +1550,7 @@ description: Review a change that you did not write. Use it when you are asked t
 7. **Report** each finding: blocking or not, file, what goes wrong with which input, and how you know. Say what you did not
    check. If you found nothing, say that.
 
-Change no file of the project. In the loop you may edit the plan, and nothing else.
+Change no file of the project. In the loop you may edit the plan and the backlog, and nothing else.
 ```
 
 ### `docs/dev/backlog.md`
@@ -2619,11 +2619,13 @@ for a second try that repeats.
 
 ## REVIEW <plan>
 
-You did not write this code. Change no code: edit only the plan.
+You did not write this code. Change no code: edit only the plan and the backlog.
 
 1. Follow [the review skill](../review/SKILL.md) for the change of this plan.
-2. Write each finding as a new open criterion with a test name, so that BUILD corrects it.
-3. Add a Progress line "review round N". After two rounds, a new finding that is not blocking goes under "For the owner".
+2. Write only a blocking finding as a new open criterion with a test name, so that BUILD corrects it. Blocking means: the user does
+   not get what the roadmap row says, a decision is broken, data is lost, a test cannot fail, or a normal input crashes the program.
+3. Write each other finding as one row in `docs/dev/backlog.md`. Each new criterion costs a paid session, so a rare case can wait.
+   Add a Progress line "review round N".
 4. If nothing blocking is left, write `Review: passed, <date>, <what you checked>`.
 
 **End:** a new open criterion, or `Review: passed`. Commit and check.

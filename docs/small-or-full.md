@@ -114,11 +114,13 @@ agent has its tool; otherwise it writes the text for you.
 
 ## Before you start a loop
 
-1. **It costs money without asking again.** Each round is a new paid session. Begin with
+1. **It costs money without asking again.** Each round is a new paid session. In one trial, a small feature took 9 or more rounds. Begin with
    `python3 .agents/tools/loop.py run 3` and look at your bill.
 2. **Nobody watches it.** Run it in a container, a virtual machine or a cloud session, without your passwords.
 3. **The list decides the quality.** For each feature, write how you would notice that it works.
-4. **Read before you merge.** You see one large change and not three small ones. The plans and the log help you.
+4. **A message about trust is normal.** Claude Code can print "Ignoring ... permissions.allow entries" in each round. The loop does not need them:
+   its own command holds the list of allowed commands.
+5. **Read before you merge.** You see one large change and not three small ones. The plans and the log help you.
 
 ## What is not proven
 
