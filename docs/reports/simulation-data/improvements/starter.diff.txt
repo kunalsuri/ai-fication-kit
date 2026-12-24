@@ -1,0 +1,14 @@
+The two changes to a copy of starter.md that part 5 tests. Not applied to the kit.
+75a76,79
+> - **Choices without a reason.** Look also for things that work, but that nothing explains and that a later agent could
+>   tidy away: an option that no document and no test names, a file that is split or an object that is passed in without a
+>   visible need, an import at an unusual place, a value named explicitly where a default exists, data that calls share.
+>   Note at most five more, each with its file and function. Ask "Who needs this, and what breaks without it?".
+218,219c222,225
+< 2. **Specify.** Copy `docs/dev/specs/TEMPLATE.md`. Write criteria that a test can check. Commit it on a new branch and stop
+<    for the owner's approval. A small correction (one cause, no new behaviour) needs no spec.
+---
+> 2. **Specify.** Copy `docs/dev/specs/TEMPLATE.md`. Write criteria that a test can check. Commit it on a new branch. If the
+>    request says what the owner wants and the work breaks no decision, the request is the approval: go on. Stop for the
+>    owner's yes only if you must guess what the owner wants, or if the request cannot be done without breaking a decision.
+>    A small correction (one cause, no new behaviour) needs no spec.

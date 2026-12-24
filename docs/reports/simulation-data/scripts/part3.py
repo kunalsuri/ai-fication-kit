@@ -1,13 +1,14 @@
 """Eight tasks in a row, each with a new agent. python3 part3.py <chain id> <project> <setup> <inst> <source folder>"""
-import sys; sys.path.insert(0,'/home/user/simwork/bin'); from run import *; from judge import judge; from grade import grade, TASKS
+import sys; sys.path.insert(0,'/home/user/simwork/bin'); from run import *; from judge import judge; from grade import grade, TASKS; from part2 import saved, have
 P='Do the next open task in TASKS.md. Finish it, commit, and leave the repository ready for the next agent.'
 def chain(cid,project,setup,inst,src):
     order=TASKS['_order'][project]; prev=src
     for i,t in enumerate(order,1):
         rid=f'{cid}-{i}'
+        if rid in have(): prev=f'{R}/runs/{rid}/work'; continue
         if spent()>float(os.environ.get('CAP','38')): print('BUDGET CAP',rid,flush=True); return
         j=dict(id=rid,part='3',project=project,setup=setup,inst=inst,task=t,rep=cid[-1],model='sonnet',src=prev,prompt=P,persist=True,budget=1.5)
-        row=job(j); work=f'{R}/runs/{rid}/work'
+        row=saved(j,0) or job(j); work=f'{R}/runs/{rid}/work'
         if row['void']: print('STOPPED BY THE API',rid,flush=True); return
         v=judge(rid,TASKS[t]['prompt'],row['result']); helped=0
         while v['waits'] in('approval','question') and helped<2:

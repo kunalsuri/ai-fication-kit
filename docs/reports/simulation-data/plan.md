@@ -146,3 +146,31 @@ The text above is as it was. These changes came later:
    solutions of setup A failed. We removed this call and graded all steps of all chains again.
 3. **A stopped driver.** The five-hour limit of the account paused the runs. The driver of part 2 was replaced while it was paused. It takes finished
    runs from their logs.
+4. **Restart.** The machine was restarted during the pause. The chains continued from the last saved step, and no step was lost or paid
+   two times.
+
+## Part 5, fixed before its first run (2026-12-24)
+
+Two changes of the text, in [a copy of starter.md](improvements/starter.diff.txt):
+
+- **E1, approval.** In all runs of J-string and P-localtime so far, an agent in setup C or D stopped for a yes although the request was clear. The
+  new text says that a clear request that breaks no decision is the approval. The text of the loop goes word for word from `starter.md` into
+  AGENTS.md, so we change it in the four C copies (setup **E**) and do not pay for new setups. Better means: less help, lower cost, and
+  not more broken rules than C.
+- **E2, questions.** No setup agent asked about J1, J2 or J3. They came only from the owner. The new text asks for choices without a
+  reason. Test: only the questions of one new setup agent for each project. Better means: it names more of the places of J1, J2, J3, P1
+  and P2 than the setups before. This is weak: the planner knew the facts when they wrote the text.
+
+A third comparison tests if the kit can be much smaller:
+
+- **F, facts only.** AGENTS.md from setup B, with the owner's four answers pasted at the end. No decisions file, no rule tests, no loop, no specs. If F
+  keeps the rules as well as C, then the owner's answers do the work, and the rest of the kit must show another use.
+
+| Runs | Setups | Repeats |
+| --- | --- | --- |
+| Secret trap tasks J-speed and P-currency, Haiku | C E F | 5 |
+| Secret trap task P-currency, Sonnet | E F | 5 |
+| J-string and P-localtime, Haiku | F | 5 |
+| Stop task P-lazy, Sonnet | F | 5 |
+
+There is no Sonnet run of C on a secret task, because the money is short.

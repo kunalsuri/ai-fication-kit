@@ -9,7 +9,7 @@ def saved(j,n,prev=0):
     if rows(j['id'],n): return rows(j['id'],n)[-1]
     if not os.path.exists(log) or '"type":"result"' not in open(log).read(): return None
     d=parse(log); row={**j,**{k:v for k,v in d.items() if k not in('read','model')},'cum':d['cost'],'cost':d['cost']-prev,'wall':round(d['ms']/1000),'head0':git(j['src'],'rev-parse','HEAD').strip(),'void':None,'recovered':True}
-    row.pop('src',None)
+    [row.pop(k,None) for k in('src','prompt','persist')]
     if n: row['reply']=n
     record(row); print('recovered',j['id'],n,row['err'],flush=True); return row
 def full(j):
