@@ -184,7 +184,7 @@ Then use the templates at the end of this file:
 
 If your home is not `docs/dev/`, change that path in every file. If the project already has its own place for decisions, keep
 its form and add the lines `Test:` and `Proof:` from the template. Then the plans go into a folder `specs` beside that place:
-`docs/specs/` for `docs/adr/`, or `specs/` for `DECISIONS.md`. If `docs/` is published, use `dev-notes/specs/`. Take only the rule test for your language. For another language, write
+`docs/specs/` for `docs/adr/`, or `specs/` for `DECISIONS.md`. The backlog goes beside that folder. If `docs/` is published, use `dev-notes/specs/`. Take only the rule test for your language. For another language, write
 the same thing with the project's own test tool.
 
 Replace each `[[FILL: ...]]` with a fact from step 1 or step 2. Do not guess. Keep the rest of the text. Then search the new
@@ -198,9 +198,11 @@ mkdir -p .agents && awk -v h='### `.agents/harness.sh`' '{ sub(/\r$/, "") } $0 =
 ```
 
 Copy the hook as it is. Then run `git add --chmod=+x .githooks/pre-push`, so that Git can run it in each clone, and
-`sh .agents/harness.sh start`, which turns the push gate on. If `start` says that the gate is off, tell the owner its reason.
+`sh .agents/harness.sh start`, which turns the push gate on. On Windows, PowerShell may not know `sh`: use Git Bash, which comes
+with Git. If `start` says that the gate is off, tell the owner its reason.
 If a file exists, such as `.gitattributes`, add only the lines that the plan showed. If the owner leaves out a part, remove the
-lines that name it. If the owner leaves out the program, write the check command itself in `AGENTS.md` and in the CI file.
+lines that name it. The program and the hook belong together: leave out both or none. If the owner leaves out the program,
+write the check command itself in `AGENTS.md` and in the CI file.
 
 ### Step 5. Turn the facts into tests
 
@@ -486,7 +488,8 @@ jobs:
 ### `.agents/harness.sh`
 
 Fill its two places: the check command, and the name of the default branch. A command that needs more than
-one step is joined with `&&`. If your home is not `docs/dev/`, change the line `home=docs/dev`.
+one step is joined with `&&`. If your decisions, plans or backlog are in another place, change the lines `decisions=`, `specs=`
+and `backlog=`. `decisions=` can be a file or a folder.
 
 ```sh
 #!/bin/sh
@@ -502,7 +505,9 @@ export PYTHONDONTWRITEBYTECODE=1
 # The facts of this project.
 run_check() { [[FILL: the project's own command for all tests and lint; join more than one with &&]] ; }
 main='[[FILL: default branch]]'
-home=docs/dev
+decisions=docs/dev/decisions.md
+specs=docs/dev/specs
+backlog=docs/dev/backlog.md
 
 # The record: one line for each content of the project that passed the check. Git does not commit it.
 record() { git rev-parse --git-path agent-check; }
@@ -535,8 +540,11 @@ gate_on() {
     echo "push gate: on"
     return
   fi
-  case $path in .husky*) own=.husky/pre-push ;; esac
-  if grep -Eqs "harness\.sh[\"']? gate" "$own"; then
+  # Git ignores a hook that is not a program. Husky starts its file itself. A comment does not call the gate.
+  runs=no
+  [ -x "$own" ] && runs=yes
+  case $path in .husky*) own=.husky/pre-push runs=yes ;; esac
+  if [ "$runs" = yes ] && grep -Eqs "^[^#]*harness\.sh[\"']? gate" "$own"; then
     echo "push gate: on"
   else
     echo "push gate: OFF, this project has its own hooks. Add this line to its pre-push hook: sh .agents/harness.sh gate"
@@ -555,7 +563,8 @@ start() {
   if [ -n "$tree" ] && passed "$tree"; then echo "check: passed on this commit"; else echo "check: no pass is recorded for this commit"; fi
   gate_on
   # The open plans: each one that has a Status line which does not say done.
-  for spec in "$home"/specs/*.md; do
+  [ -d "$specs" ] || echo "plans: $specs does not exist. Correct the line specs= in .agents/harness.sh"
+  for spec in "$specs"/*.md; do
     case $spec in */TEMPLATE.md) continue ;; esac
     status=$(sed -n 's/^Status:[ ]*\([A-Za-z]*\).*/\1/p' "$spec" 2>/dev/null | head -n 1)
     case $status in '' | [Dd]one) continue ;; esac
@@ -566,8 +575,8 @@ start() {
     awk '/^## / { on = /^## Progress/ } on && /^- / { last = $0 } END { if (last) print "  progress: " last }' "$spec" | tr -d '\r'
   done
   # The open rows of the backlog: the rows of its table, without the two lines at the top.
-  if [ -f "$home/backlog.md" ]; then
-    rows=$(grep '^|' "$home/backlog.md" | sed '1,2d' | tr -d '\r')
+  if [ -f "$backlog" ]; then
+    rows=$(grep '^|' "$backlog" | sed '1,2d' | tr -d '\r')
     echo "backlog: $(printf '%s\n' "$rows" | grep -c .) open"
     [ -z "$rows" ] || printf '%s\n' "$rows" | head -n 1 | sed 's/^/  first: /'
   fi
@@ -580,7 +589,7 @@ start() {
 about() {
   name=${1##*/}
   [ -n "$name" ] || usage
-  notes=$(grep -rnF -- "$name" AGENTS.md "$home" /dev/null 2>/dev/null)
+  notes=$(grep -rnF -- "$name" AGENTS.md "$decisions" "$specs" "$backlog" /dev/null 2>/dev/null)
   if [ -n "$notes" ]; then printf '%s\n' "$notes"; fi
   echo "tests that name it:"
   git -c core.quotePath=false ls-files 2>/dev/null | grep -i test | while IFS= read -r file; do
@@ -689,7 +698,7 @@ Only for Claude Code. If the file exists, add these parts to it.
       "Bash(git log:*)",
       "Bash(git add:*)",
       "Bash(git commit:*)",
-      "Bash(git switch:*)",
+      "Bash(git switch -c:*)",
       "Bash(git push -u origin HEAD)"
     ]
   }

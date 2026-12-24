@@ -25,6 +25,8 @@
  * Exit codes: 0 good. 1 a fault. 2 bad usage.
  *
  * Limits:
+ * - `gate` calls the program itself. It does not show that Git calls the hook in your clone: `sh .agents/harness.sh start`
+ *   says if the gate is on.
  * - A rule entry is a `## ` section (or a file in a decisions folder) with a line such as `Said by:`, `Why:`,
  *   `Where:`, `Test:` or `Proof:`. The tool lists other sections and does not check them.
  * - "Names the test" means: the name is in the output, on a line that does not report a pass. The tool knows the

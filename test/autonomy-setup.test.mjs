@@ -38,7 +38,7 @@ const PATHS = ['.agents/harness.sh', '.githooks/pre-push', '.gitattributes', '.c
   '.agents/skills/finish/SKILL.md', '.agents/skills/review/SKILL.md', 'docs/dev/backlog.md', '.github/rulesets/main.json'];
 
 const ALLOWED = ['Bash(sh .agents/harness.sh:*)', 'Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git log:*)',
-  'Bash(git add:*)', 'Bash(git commit:*)', 'Bash(git switch:*)', 'Bash(git push -u origin HEAD)'];
+  'Bash(git add:*)', 'Bash(git commit:*)', 'Bash(git switch -c:*)', 'Bash(git push -u origin HEAD)'];
 
 function json(text) {
   try { return JSON.parse(text); } catch { return null; }

@@ -131,7 +131,8 @@ test('start never replaces the hooks of the project, and says that the gate is o
   const real = setup(t);
   real.write({ '.git/hooks/pre-commit': '#!/bin/sh\n' });
   const husky = setup(t, { files: { '.husky/pre-commit': 'npm test\n' } });
-  for (const p of [other, real, husky]) {
+  const tools = ['.pre-commit-config.yaml', 'lefthook.yml'].map((name) => setup(t, { files: { [name]: 'x\n' } }));
+  for (const p of [other, real, husky, ...tools]) {
     const before = hooksPath(p);
     assert.match(p.must('start'), /^push gate: OFF, .*Add this line to its pre-push hook: sh \.agents\/harness\.sh gate$/m);
     assert.equal(hooksPath(p), before);
@@ -139,6 +140,14 @@ test('start never replaces the hooks of the project, and says that the gate is o
   real.write({ '.git/hooks/pre-push': '#!/bin/sh\nsh .agents/harness.sh gate\n' });
   chmodSync(join(real.dir, '.git/hooks/pre-push'), 0o755);
   assert.match(real.must('start'), /^push gate: on$/m);
+  // Git does not run a comment, and it ignores a hook that is not a program.
+  real.write({ '.git/hooks/pre-push': '#!/bin/sh\n# sh .agents/harness.sh gate\nexit 0\n' });
+  assert.match(real.must('start'), /^push gate: OFF/m);
+  if (process.platform !== 'win32') {
+    real.write({ '.git/hooks/pre-push': '#!/bin/sh\nsh .agents/harness.sh gate\n' });
+    chmodSync(join(real.dir, '.git/hooks/pre-push'), 0o644);
+    assert.match(real.must('start'), /^push gate: OFF/m);
+  }
   husky.write({ '.husky/pre-push': 'sh .agents/harness.sh gate\n' });
   husky.git('config', 'core.hooksPath', '.husky/_');
   assert.match(husky.must('start'), /^push gate: on$/m);
@@ -150,6 +159,18 @@ test('start says off when the project is not the top folder of the repository', 
   assert.equal(done.code, 0, done.err);
   assert.match(done.out, /push gate: OFF/);
   assert.equal(hooksPath(p), '');
+});
+
+test('the program finds plans, backlog and decisions in the places of the project, and says when a place is wrong', (t) => {
+  const p = setup(t, { files: { 'docs/adr/0001-tax.md': 'billing.js\n', 'docs/specs/export.md': SPEC, 'docs/backlog.md': BACKLOG } });
+  assert.match(p.must('start'), /^plans: docs\/dev\/specs does not exist/m);
+  p.write({ '.agents/harness.sh': harness().replace('decisions=docs/dev/decisions.md', 'decisions=docs/adr')
+    .replace('specs=docs/dev/specs', 'specs=docs/specs').replace('backlog=docs/dev/backlog.md', 'backlog=docs/backlog.md') });
+  const out = p.must('start');
+  assert.match(out, /docs\/specs\/export\.md \(approved\): 1\/3 done/);
+  assert.match(out, /^backlog: 2 open/m);
+  assert.doesNotMatch(out, /does not exist/);
+  assert.match(p.must('about', 'src/billing.js'), /docs\/adr\/0001-tax\.md:1:/);
 });
 
 test('about lists the notes, the tests and the commits that name a file', (t) => {

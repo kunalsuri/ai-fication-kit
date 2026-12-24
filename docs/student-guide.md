@@ -136,6 +136,7 @@ mueller. Today it finds nothing."
   branch. It applies to you too. You merge on GitHub.
 - **"The check did not pass on this commit":** commit your changes, run `sh .agents/harness.sh check`, correct what fails, and push
   again.
+- **On Windows,** type commands that begin with `sh` in Git Bash, which comes with Git. PowerShell may not know `sh`.
 - **It is a help, not a wall.** A person or an agent can switch it off. So import the ruleset file on GitHub.
 - **Commands without a question:** `.claude/settings.json` lists what Claude Code may run without asking you. The plan of the
   setup shows these commands. Read them before you approve.
