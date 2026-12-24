@@ -864,7 +864,7 @@ def plan_status(text: str) -> tuple:
     """(first word of the Status line in small letters, the rest of the line). Empty when Status lines differ, or when
     the only one is in an example: then the owner must correct it."""
     lines, seen = ([(m.group(1).lower(), m.group(2).strip()) for m in STATUS.finditer(t)] for t in (text, visible(text)))
-    return seen[0] if seen and {word for word, _ in lines} == {seen[0][0]} else ("", "")
+    return seen[0] if seen and {word for word, _ in lines if word in STATUSES} == {seen[0][0]} else ("", "")
 
 
 def no_code(lines: list) -> list:
@@ -2113,8 +2113,8 @@ def roadmap_steps() -> list:
             if not has and line in seen:
                 out.append((40, f"PLAN {feature}"))
             elif not has:
-                out.append((60, f"OWNER the approved roadmap row {feature} is in a comment or a code block: "
-                                "take it out of there, or delete it"))
+                out.append((60, f"OWNER the approved roadmap row {feature} has a comment, or is in a comment "
+                                "or a code block: correct this, or delete the row"))
         elif word == "idea":
             out.append((61, f"OWNER the roadmap has an idea that waits for your approval: {feature}"))
         elif word != "done":

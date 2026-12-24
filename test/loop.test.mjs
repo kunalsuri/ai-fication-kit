@@ -169,11 +169,12 @@ test('an example of an approval or a review never counts, and no work is lost wi
   assert.equal(next(`${work}\nReview: passed\nReview: not passed\n`), `REVIEW ${file}`);
   assert.equal(next(`${work}\nReview: passed <!-- not passed yet -->\n`), `REVIEW ${file}`);
   assert.match(next(plan('<!-- not yet --> approved', open('x'))), /^OWNER .*a\.md has no Status/);
+  assert.match(next(`${plan('approved', open('x'))}\n\`\`\`http\nStatus: 200 OK\n\`\`\`\n`), /^BUILD /); // not a status of a plan
   // The roadmap: a hidden approved row is a question. It starts nothing, and it is not lost.
   const row = roadmap('New | b | approved | - ');
   assert.equal(next(finished, `<!--\n${roadmap('Old | a | approved | - ')}-->\n\n${row}`), 'PLAN New');
   for (const above of ['<!-- forgot\n', '```\nno end\n', '- ```sh\n  x\n  ```\n']) {
-    assert.match(next(finished, `${above}\n${row}`), /^OWNER the approved roadmap row New is in a comment or a code block/, above);
+    assert.match(next(finished, `${above}\n${row}`), /^OWNER the approved roadmap row New has a comment, or is in a comment or a code block/, above);
   }
   // Criteria: a comment inside one, or one without an end, hides no work.
   for (const rest of ['- [ ] It works\n  <!-- note -->\n  (test: y)\n', `<!-- forgot\n${open('y')}\nA --> B\n`]) {
