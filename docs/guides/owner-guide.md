@@ -45,6 +45,9 @@ Start with two or three facts. You can add more when you need them.
 **You keep two decisions:** you say what you want, and you merge. Between them the agent can work alone. It stops and asks if it
 must guess, if the request breaks a decision, or for a point on the stop list in `AGENTS.md`.
 
+**To continue**, write `Go on`. The agent runs `sh .agents/harness.sh start`, which shows the open plan, the next step and
+whether the check passed, and continues from there.
+
 **When a rule test fails** in later work, do not let the agent change the test. Either the change is wrong, or the rule is old. If
 the rule is old, say so. The agent then writes a new decision, marks the old one as replaced, and changes the test with it.
 
@@ -52,4 +55,21 @@ the rule is old, say so. The agent then writes a new decision, marks the old one
 ask for an entry and a test.
 
 **Protect the default branch** on the host: a pull request, a green check, no force push. Without this, an agent can go around
-all the rules by mistake.
+all the rules by mistake. The setup makes a ruleset file for this. On GitHub, import it: Settings, Rules, Rulesets.
+
+## The push gate
+
+The push gate is a Git hook, so it works for each agent and for you. It stops a push when the check did not pass on exactly this
+code, when the push changes the default branch, and when it replaces commits. The first push of the default branch to an empty
+host works.
+
+- **"The check did not pass on this commit":** commit all changes, run `sh .agents/harness.sh check`, then push again.
+- **You merge on the host.** The gate also stops your own direct push to the default branch.
+- **A new clone:** `sh .agents/harness.sh start` turns the gate on. It never replaces hooks that the project has, and then says
+  that the gate is off.
+- **It is a help, not a wall.** `git push --no-verify` goes around it. So import the ruleset.
+
+## Commands without a question
+
+`.claude/settings.json` lists the commands that Claude Code may run without asking you. The plan of the setup shows each one.
+Read them before you approve. Remove a line if you want to be asked.

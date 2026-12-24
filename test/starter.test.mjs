@@ -55,7 +55,7 @@ function tableFaults(text) {
 /** What each template must hold, because another part of starter.md relies on it. */
 const NEEDED = {
   'AGENTS.md': [/^## Where to look$/m, /^## Commands$/m, /^- Set up: /m, /^- One test, while you work: /m,
-    /^- \*\*The check, before every commit:\*\* `\[\[FILL: the check command\]\]`$/m, /^## The loop$/m,
+    /^- \*\*The check, before every commit:\*\* `sh \.agents\/harness\.sh check`$/m, /^## The loop$/m,
     /^## Stop and ask the owner when$/m, /^## Rules$/m],
   'CLAUDE.md': [/^@AGENTS\.md\n$/],
   'docs/dev/decisions.md': [/^## \[\[FILL/m, /^- Said by: /m, /^- Why: /m, /^- Where: /m, /^- Test: /m,
@@ -64,7 +64,16 @@ const NEEDED = {
   'test/rules.test.mjs': [/from 'node:test'/, /^test\('/m, /assert\./],
   'tests/test_rules.py': [/^import unittest$/m, /def test_/, /self\.assert/, /unittest\.main\(\)/],
   '.github/workflows/check.yml': [/^on:$/m, /^jobs:$/m, /actions\/checkout@/,
-    /- run: \|\n +\[\[FILL: the check command, the same as in AGENTS\.md\]\]/],
+    /- run: \|\n +sh \.agents\/harness\.sh check\n/],
+  '.agents/harness.sh': [/^#!\/bin\/sh$/m, /^run_check\(\) \{ \[\[FILL: [^\n]*\]\] ; \}$/m, /^main='\[\[FILL: default branch\]\]'$/m,
+    /^home=docs\/dev$/m],
+  '.githooks/pre-push': [/^#!\/bin\/sh$/m, /harness\.sh" gate/],
+  '.gitattributes': [/^\*\.sh text eol=lf$/m, /^\.githooks\/\* text eol=lf$/m],
+  '.claude/settings.json': [/"SessionStart"/, /"allow"/],
+  '.agents/skills/finish/SKILL.md': [/^name: finish$/m, /harness\.sh check/],
+  '.agents/skills/review/SKILL.md': [/^name: review$/m],
+  'docs/dev/backlog.md': [/^\| Problem or idea \| Where \| Found on \|$/m],
+  '.github/rulesets/main.json': [/"~DEFAULT_BRANCH"/, /\[\[FILL: name of the CI job, for example check\]\]/],
 };
 
 function templateFaults(text) {
@@ -236,7 +245,7 @@ test('each template has a closed code block with what the rest of starter.md nam
   const copies = [
     bad(STARTER, '\n## Choices\n', '\n## Options\n'),
     bad(STARTER, '**The check, before every commit:**', 'Tests:'),
-    bad(STARTER, '[[FILL: the check command, the same as in AGENTS.md]]', 'npm test'),
+    bad(STARTER, '          sh .agents/harness.sh check', '          npm test'),
     bad(STARTER, '- Proof: in', '- Evidence: in'),
     bad(STARTER, '@AGENTS.md\n```', '@AGENTS.md'),
     bad(STARTER, 'Work in progress | `docs/dev/specs/`', 'Work in progress | `docs/dev/plans/`'),

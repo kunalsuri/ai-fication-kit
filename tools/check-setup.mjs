@@ -16,6 +16,9 @@
  *   rules     Each rule entry has a `Test:` line. At least one has a `Proof:` line in the form of the template.
  *   proof     Each proof text is once in its file. In a new copy, the tool replaces it. The check must then fail, and
  *             its output must name the test.
+ *   gate      With .agents/harness.sh: .githooks/pre-push calls `harness.sh gate`. In a copy, all files are committed.
+ *             The gate must stop that commit before `sh .agents/harness.sh check` and let it through after. Without
+ *             the program, or without a .git folder or `sh`, the tool gives a note.
  * The tool never writes into the project. It lists the rules that are only text. Its result line counts the proven
  * rules: "GOOD" does not mean that each entry has a proof.
  *
@@ -181,15 +184,22 @@ function stop(child) {
 
 /** Run a command with a shell in `cwd`. Resolves to { code, late, output }. */
 export function runCommand(command, cwd, limit = LIMIT) {
-  const env = { ...process.env, NO_COLOR: '1' };
+  return launch(command, [], { cwd, limit, shell: true });
+}
+
+/** Run a program in `cwd`, with `input` as its standard input. Resolves to { code, late, output }. */
+function launch(program, args, { cwd, limit = LIMIT, shell = false, input = '', extra = {} }) {
+  const env = { ...process.env, NO_COLOR: '1', ...extra };
   for (const key of ['NODE_TEST_CONTEXT', 'FORCE_COLOR', 'GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) delete env[key];
   return new Promise((done) => {
     const chunks = [];
     let size = 0;
     let late = false;
-    const child = spawn(command, {
-      cwd, env, shell: true, detached: process.platform !== 'win32', stdio: ['ignore', 'pipe', 'pipe'],
+    const child = spawn(program, args, {
+      cwd, env, shell, detached: process.platform !== 'win32', stdio: ['pipe', 'pipe', 'pipe'],
     });
+    child.stdin.on('error', () => { /* the program ended before it read its input */ });
+    child.stdin.end(input);
     const keep = (chunk) => {
       chunks.push(chunk);
       size += chunk.length;
@@ -267,6 +277,42 @@ async function prove(dir, command, { test, file, text, broken }, limit) {
     if (run.code === 0) return 'the check still passes, so the test does not protect the rule';
     if (!names(run.output, test)) return `the check fails, but its output does not name the test: ${test}`;
     return '';
+  });
+}
+
+/** The push gate must stop a commit before the check and let it through after. Returns { note } or { fault } or {}. */
+async function proveGate(dir, limit) {
+  if (!isFile(join(dir, '.agents', 'harness.sh'))) return { note: 'no .agents/harness.sh, so there is no push gate' };
+  const hook = join(dir, '.githooks', 'pre-push');
+  const calls = (line) => !/^\s*#/.test(line) && /harness\.sh["']?\s+gate\b/.test(line);
+  if (!isFile(hook) || !read(hook).split('\n').some(calls)) {
+    return { fault: '.githooks/pre-push is missing or does not call "harness.sh gate"' };
+  }
+  const git = join(dir, '.git');
+  if (!existsSync(git) || !statSync(git).isDirectory()) return { note: 'not run, the project has no .git folder' };
+  if (spawnSync('sh', ['-c', 'exit 0']).error) return { note: 'not run, there is no program sh on PATH' };
+
+  return inCopy(dir, async (copy) => {
+    rmSync(join(copy, '.git', 'agent-check'), { force: true });
+    const who = { GIT_AUTHOR_NAME: 'check-setup', GIT_AUTHOR_EMAIL: 'check@example.com' };
+    const extra = { ...who, GIT_COMMITTER_NAME: who.GIT_AUTHOR_NAME, GIT_COMMITTER_EMAIL: who.GIT_AUTHOR_EMAIL };
+    const run = (program, args, input) => launch(program, args, { cwd: copy, limit, input, extra });
+    const quiet = ['-c', `core.hooksPath=${join(copy, '.git', 'no-hooks')}`, '-c', 'commit.gpgsign=false'];
+    for (const args of [['add', '-A'], ['commit', '-q', '--allow-empty', '--no-verify', '-m', 'check-setup']]) {
+      const done = await run('git', [...quiet, ...args]);
+      if (done.code !== 0) return { fault: `git ${args[0]} failed in the copy: ${done.output.trim()}` };
+    }
+    const sha = (await run('git', ['rev-parse', 'HEAD'])).output.trim();
+    const line = `x ${sha} refs/heads/check-setup-probe ${'0'.repeat(sha.length)}\n`;
+    const gate = () => run('sh', ['.agents/harness.sh', 'gate'], line);
+    if ((await gate()).code === 0) return { fault: 'it is open before the check, so it lets untested code through' };
+    const check = await run('sh', ['.agents/harness.sh', 'check']);
+    if (check.code !== 0 || check.late) return { fault: '"sh .agents/harness.sh check" fails on the committed files' };
+    const open = await gate();
+    if (open.code !== 0) {
+      return { fault: `it stays closed after the check. Does the check change files? ${check.output.trim().split('\n').at(-1)}` };
+    }
+    return {};
   });
 }
 
@@ -381,6 +427,11 @@ export async function checkSetup(folder, say = console.log, limit = LIMIT) {
     }
     else ok('proof', `"${proof.title}": the check fails and names ${proof.test}`);
   }
+
+  const gate = await proveGate(dir, limit);
+  if (gate.fault) fault('gate', gate.fault);
+  else if (gate.note) say(`note   gate: ${gate.note}`);
+  else ok('gate', 'closed before the check, open after it');
 
   for (const rule of rules) {
     const none = rule.tests.find((test) => /^none\b/i.test(test));

@@ -19,6 +19,9 @@ down, and turns the important ones into tests that were seen to fail.
 - One start message that makes the agent download `starter.md`. The setup shows what a project has and what is missing, starts
   Git after a yes, works in an empty folder, and explains technical words.
 - `docs/student-guide.md`: the words, an exercise with the invoice example, and what to check before a merge.
+- A short start message with only the address of this repository, and a part in README for the agent that gets it.
+- `starter.md` adds parts for autonomous work: a session summary, a push gate, finish and review checklists, a backlog and a
+  ruleset file for GitHub. After the setup, "Go on" continues the open plan.
 
 ### Removed
 - The installer and all its commands, the templates, the `ai/` folder, the files for Cursor and Copilot, both old examples and

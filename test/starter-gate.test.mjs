@@ -36,7 +36,7 @@ const NODE = {
   rounding: ['Math.floor', 'Math.round'],
   testFile: 'test/rules.test.mjs', testFolder: 'test',
   testName: 'the tax of a line is rounded down',
-  check: 'node --test',
+  command: 'node --test',
   ruleTest: (cents, result) => [['function', 'lineTax'], ['path to the file', '../billing.mjs'],
     ['the rule in one sentence', 'the tax of a line is rounded down'], ['call', `lineTax(${cents}, 19)`],
     ['right result', result], ['the reason, and "ask the owner before you change this"', REASON]],
@@ -48,7 +48,7 @@ const PY = {
   rounding: ['math.floor', 'math.ceil'],
   testFile: 'tests/test_rules.py', testFolder: 'tests',
   testName: 'test_tax_is_rounded_down',
-  check: `${PYTHON} -m unittest discover -s tests`,
+  command: `${PYTHON} -m unittest discover -s tests`,
   ruleTest: (cents, result) => [['module', 'billing'], ['function', 'line_tax'],
     ['the_rule_in_a_few_words', 'tax_is_rounded_down'], ['call', `line_tax(${cents}, 19)`], ['right result', result],
     ["the reason, and 'ask the owner before you change this'", REASON]],
@@ -61,13 +61,24 @@ function sample(t, kind, { cents = 999, result = '189' } = {}) {
     return fill(TEMPLATES.get(path).body, values);
   };
   const spec = 'docs/dev/specs/TEMPLATE.md';
+  const kept = (path) => template(path, []);
   return project(t, { files: {
+    '.agents/harness.sh': template('.agents/harness.sh', [
+      ["the project's own command for all tests and lint; join more than one with &&", kind.command],
+      ['default branch', 'main']]),
+    '.githooks/pre-push': kept('.githooks/pre-push'),
+    '.gitattributes': kept('.gitattributes'),
+    '.claude/settings.json': kept('.claude/settings.json'),
+    '.agents/skills/finish/SKILL.md': kept('.agents/skills/finish/SKILL.md'),
+    '.agents/skills/review/SKILL.md': kept('.agents/skills/review/SKILL.md'),
+    'docs/dev/backlog.md': kept('docs/dev/backlog.md'),
+    '.github/rulesets/main.json': template('.github/rulesets/main.json', [['name of the CI job, for example check', 'check']]),
     [kind.source]: kind.code,
     [kind.testFile]: template(kind.testFile, kind.ruleTest(cents, result)),
     'AGENTS.md': template('AGENTS.md', [
       ['one or two sentences: what the project does and for whom', 'It computes the tax of invoices for Maria.'],
       ['folder', '.'], ['folder', kind.testFolder], ['command, or "nothing to install"', 'nothing to install'],
-      ['command', kind.check], ['the check command', kind.check],
+      ['command', kind.command],
       ['each answer to "What needs your permission first?", or remove this line', 'A new package.'],
       ['each answer to "What must an agent never touch?", or "nothing named by the owner"', 'the export format']]),
     'CLAUDE.md': template('CLAUDE.md', []),
@@ -81,8 +92,7 @@ function sample(t, kind, { cents = 999, result = '189' } = {}) {
     [spec]: TEMPLATES.get(spec)?.body ?? '',
     '.github/workflows/check.yml': template('.github/workflows/check.yml', [
       ['default branch', 'main'], ['current release', 'v0'],
-      ['steps that install the language and the project\'s packages, or remove this line', 'nothing to install'],
-      ['the check command, the same as in AGENTS.md', kind.check]]),
+      ['steps that install the language and the project\'s packages, or remove this line', 'nothing to install']]),
   } });
 }
 
@@ -122,6 +132,7 @@ const checkSetup = (dir) => exec(process.execPath, [join(ROOT, 'tools', 'check-s
 function proveByTool(t, kind) {
   const done = checkSetup(sample(t, kind).dir);
   assert.equal(done.code, 0, done.out + done.err);
+  assert.match(done.out, /^ok +gate:/m, done.out);
 }
 
 /** 1000 cents give 190 with each rounding, so this rule test cannot fail. */

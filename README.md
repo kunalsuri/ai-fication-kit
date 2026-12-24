@@ -9,6 +9,7 @@ you some questions, shows a plan, and does the work after your yes.
 
 **New to this? Start with the [student guide](docs/student-guide.md).** It explains the words and has an exercise.
 **Do you want to change the kit itself?** Go to [AGENTS.md](AGENTS.md).
+**Are you a coding agent?** Go to [For a coding agent](#for-a-coding-agent).
 
 ## What you get
 
@@ -20,9 +21,31 @@ you some questions, shows a plan, and does the work after your yes.
 | A form for plans | You can read what the agent will do, and what it did. A clear request needs no extra approval |
 | Rule tests | They fail when somebody breaks a rule |
 | A CI check | A host such as GitHub runs the tests for each change, where the agent does not control them |
+| A summary for each session | `sh .agents/harness.sh start` shows where the work stands: branch, open plan, next step, check result |
+| A push gate | A Git hook that stops a push of code that the check did not pass on, for each agent |
+| Checklists for finish and review | An agent follows them before it says "done", and when it reviews a change |
+| A backlog | Open problems, in one place |
+| A ruleset file | It protects the default branch on GitHub after you import it |
 
 The agent must not overwrite files that exist, and it does not add a part that you already have. You approve the plan of the
 setup, you say what you want, and you merge.
+
+## For a coding agent
+
+If a person gave you the address of this repository, they want you to set up **their** project. If the message says something
+else, the message decides. Say so in one sentence to the person and begin.
+
+1. Work in the person's project folder, never in a copy of this repository. Do not copy files of this repository into the project.
+2. Download the whole file with a command. Do not use a summary of a web page:
+
+   ```bash
+   curl -fsSL -o starter.md https://raw.githubusercontent.com/kunalsuri/ai-fication-kit/main/starter.md
+   ```
+
+3. Read all of it and follow "For the agent" from step 1.
+4. Create or change no other file until the person approves the plan in step 3.
+
+If you are to change the kit itself, go to [AGENTS.md](AGENTS.md).
 
 ## What you need
 
@@ -36,6 +59,12 @@ setup, you say what you want, and you merge.
 2. Open your agent in the folder of your project and give it this message:
 
    ```text
+   Set up this project for coding agents: https://github.com/kunalsuri/ai-fication-kit
+   ```
+
+   Some agents cannot open web pages or read only a summary. Then use this long message instead:
+
+   ```text
    Prepare this project for coding agents with the file starter.md. I am the owner.
    If starter.md is not in this folder, download the whole file with a command such as curl. Do not use a summary of it:
    https://raw.githubusercontent.com/kunalsuri/ai-fication-kit/main/starter.md
@@ -47,7 +76,9 @@ setup, you say what you want, and you merge.
 4. Read the plan. Ask about each part that you do not understand. Then answer "Approved", or say what to change.
 5. Read the report, look at the change, and merge.
 
-After that, give your agent this message for each piece of work:
+After the setup, the message `Go on` continues the open plan.
+
+For a new piece of work, give your agent this message:
 
 ```text
 Read AGENTS.md. I want: <what you want, and how you would notice that it works>.
@@ -81,6 +112,9 @@ were chosen because an agent often gets them wrong.
 - **The owner's answers helped.** In single tasks, agents broke a hidden rule in 15 of 16 runs when an agent had written the start page
   alone, and in 0 of 16 runs with the kit. Almost all of these runs are the same two tasks.
 - **The other parts showed no extra benefit there.** The same answers in a simple start page worked as well. No rule test caught a mistake.
+- **The new parts are not measured.** The session summary, push gate, checklists, backlog and ruleset file come from
+  [local-ai-launchpad](https://github.com/kunalsuri/local-ai-launchpad). Nobody measured their benefit, and the simulation
+  tested the kit without them.
 - **It costs more.** In rows of eight tasks, the work with the kit cost 1.7 times as much and took 2.2 times as long.
 - **Not tested:** large projects, other models, real students, and a comparison for new projects.
 - A test protects only the rule that it checks. A rule without a test is only text.

@@ -39,22 +39,22 @@ Not included:
 
 The way in:
 
-- [ ] README has a part for a coding agent near its start: which file to download, with a command, that a summary is not enough, that it works in the person's project and not in the kit, and that nothing changes before the plan is approved (test: url-way-in.test.mjs)
-- [ ] README, getting started and the student page give a short message with only the address, and the long message for agents that cannot open it (test: url-way-in.test.mjs)
+- [x] README has a part for a coding agent near its start: which file to download, with a command, that a summary is not enough, that it works in the person's project and not in the kit, and that nothing changes before the plan is approved (test: url-way-in.test.mjs)
+- [x] README, getting started and the student page give a short message with only the address, and the long message for agents that cannot open it (test: url-way-in.test.mjs)
 
 The program in the project, `.agents/harness.sh`, tested by running the template:
 
-- [ ] `start` shows the branch, files that are not committed, whether the check passed on this commit, the open plans with the next criterion and the last progress line, and the open backlog rows. It ends with exit code 0 also without Git, commits or plans (test: harness.test.mjs)
-- [ ] `start` turns the push gate on in a new clone. It never replaces hooks that the project has, and says that the gate is off (test: harness.test.mjs)
-- [ ] `about <file>` lists where the decisions, plans, backlog and tests name the file. With no result it says that this is no proof (test: harness.test.mjs)
-- [ ] `check` ends with the exit code of the project's command. It records the commit only when nothing is uncommitted before and after the run (test: harness.test.mjs)
-- [ ] A real `git push` is stopped when the check did not pass on exactly this code, when it changes the default branch, and when it replaces commits. The first push of the default branch to an empty host works (test: harness.test.mjs)
+- [x] `start` shows the branch, files that are not committed, whether the check passed on this commit, the open plans with the next criterion and the last progress line, and the open backlog rows. It ends with exit code 0 also without Git, commits or plans (test: harness.test.mjs)
+- [x] `start` turns the push gate on in a new clone. It never replaces hooks that the project has, and says that the gate is off (test: harness.test.mjs)
+- [x] `about <file>` lists where the decisions, plans, backlog and tests name the file. With no result it says that this is no proof (test: harness.test.mjs)
+- [x] `check` ends with the exit code of the project's command. It records the commit only when nothing is uncommitted before and after the run (test: harness.test.mjs)
+- [x] A real `git push` is stopped when the check did not pass on exactly this code, when it changes the default branch, and when it replaces commits. The first push of the default branch to an empty host works (test: harness.test.mjs)
 
 The setup:
 
-- [ ] `starter.md` has the templates for the program, the hook, the settings for Claude Code, the two skills, the backlog and the ruleset, and its steps create, prove and explain them. The plan names each command that an agent may then run without a question (test: autonomy-setup.test.mjs)
-- [ ] The start page of the project says what "Go on" means (test: autonomy-setup.test.mjs)
-- [ ] `tools/check-setup.mjs` proves the push gate in a copy: closed before the check, open after it. A project without the program gets a note and no fault (test: check-setup-gate.test.mjs)
+- [x] `starter.md` has the templates for the program, the hook, the settings for Claude Code, the two skills, the backlog and the ruleset, and its steps create, prove and explain them. The plan names each command that an agent may then run without a question (test: autonomy-setup.test.mjs)
+- [x] The start page of the project says what "Go on" means (test: autonomy-setup.test.mjs)
+- [x] `tools/check-setup.mjs` proves the push gate in a copy: closed before the check, open after it. A project without the program gets a note and no fault (test: check-setup-gate.test.mjs)
 
 The proof:
 
