@@ -73,4 +73,15 @@ The proof:
 
 - 2026-12-24: plan, from a comparison of both repositories. Next step: the tests and the program.
 
+- 2026-12-24: built and reviewed. The review found two blocking faults, both corrected with a test first; the corrections had no second
+  review. Trials with new Sonnet agents, about 2.4 dollars, an agent played the owner: the invoice example (message: only the address)
+  and a Python script without Git (address and one sentence). Both setups pass `tools/check-setup.mjs`. Then a new agent got one
+  request in the Python project: branch, test, review by another agent, passed gate, push to a local repository. It wrote no spec,
+  because it was a small correction. In the invoice project "Go on" without an open plan gave one proposal and a question. "Go on" with
+  an open plan was not tried with an agent. The trials used the address of the branch and `starter.md` before the corrections.
+- Next: the owner merges, and two or three students try it.
+
 ## Tried and failed
+
+- The first program said "push gate: on" for a hook that Git ignores, and it did not find plans outside `docs/dev/`.
+- Open: a correct change can move the code that a `Proof:` line names. The trial agent then asked the owner to change the line.

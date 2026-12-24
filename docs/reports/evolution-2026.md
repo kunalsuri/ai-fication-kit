@@ -60,6 +60,7 @@ The build adds the commit to each row when it is done.
 | `AGENTS.md` and `.agents/` are the source of truth; `CLAUDE.md` only imports them | One home for each rule, for every tool | Claude Code documentation | 7b45f14 |
 | `docs/dev/` replaces `ai/` | People and agents share one place | Launchpad layout | 7b45f14, 49ad9ad |
 | A push gate and a recorded test run | Agents cannot push code that no test run saw | Launchpad | c1b832e |
+| A project gets a session summary, a push gate as a Git hook, two skills, a backlog and a ruleset file; the address of the repository is enough to start | The owner wants the working style of the launchpad for students. Benefit not measured | Launchpad `orient.py`, push hook | 215d885, 5c40ab2 |
 | Age is not a failure | A failing date taught agents to move the date | 12 commits above | 7b45f14, 49ad9ad |
 
 ## What practitioners said in 2026, and what we did with it
