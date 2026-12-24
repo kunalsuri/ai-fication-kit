@@ -135,6 +135,32 @@ test('spec --write takes no line of a code block for a criterion', (t) => {
     plan('approved', ...lines.map((l) => (l === '- [ ] Real (test: x)' ? '- [x] Real (test: x)' : l))));
 });
 
+test('text in a code block or a comment gives no approval, no review and no criterion', (t) => {
+  const p = setup(t);
+  const file = `${P}/a.md`;
+  const steps = (body) => {
+    p.write({ [file]: body });
+    p.commit('state');
+    p.git('branch', '-f', 'main', 'HEAD');
+    return p.next();
+  };
+  const work = plan('approved', done('x'));
+  for (const [from, to] of [['```', '```'], ['~~~markdown', '~~~'], ['<!--', '-->'], ['<!-- old:', 'end -->']]) {
+    const hidden = (text) => `${from}\n${text}\n${to}\n`;
+    assert.match(steps(`${hidden('Status: approved')}\n${plan('draft', open('x'))}`), /^OWNER .*a\.md is a draft/);
+    assert.equal(steps(`${work}\n${hidden('Review: passed')}`), `REVIEW ${file}`, from);
+    assert.equal(steps(`${work}\n${hidden(open('y'))}`), `REVIEW ${file}`, from);
+    // What comes after it counts.
+    assert.equal(steps(`${work}\n${hidden('old')}${open('y')}\n`), `BUILD ${file}: It works (test: y)`, from);
+    assert.equal(steps(`${work}\n${hidden('old')}Review: passed\n`), `FINISH ${file}`, from);
+  }
+  // These lines open no comment, so no open work is lost.
+  for (const line of ['<!--', '<!-- one line -->', 'Write `<!--` first', '```\n<!--\n```']) {
+    const end = line === '<!--' ? '' : '-->\n';
+    assert.equal(steps(`${work}\n${line}\n${open('y')}\n${end}`), `BUILD ${file}: It works (test: y)`, line);
+  }
+});
+
 test('spec --write takes a name with spaces, quotes and signs as plain text', (t) => {
   const names = ['adds "two" and \'one\'', 'a/b [c] & d\\n e', 'f (g) *', 'sum is $HOME; `id`', 'hash # one'];
   const p = setup(t, { oneTest: ['sh', '-c', `printf 'ok 1 - %s\\n' "$1" | sed 's/#/\\\\#/'`, 't', '{name}'], files: {

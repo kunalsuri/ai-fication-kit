@@ -861,14 +861,19 @@ def plans() -> list:
 
 def plan_status(text: str) -> tuple:
     """(first word of the Status line in small letters, the rest of the line)."""
-    m = re.search(r"(?m)^Status:[ \t]*([A-Za-z]*)[ \t:,.;-]*(.*)$", text)
+    m = re.search(r"(?m)^Status:[ \t]*([A-Za-z]*)[ \t:,.;-]*(.*)$", "\n".join(no_code(text.splitlines())))
     return (m.group(1).lower(), m.group(2).strip()) if m else ("", "")
 
 
 def no_code(lines: list) -> list:
-    """The same lines, with each line of a code block (``` or ~~~) made empty."""
-    out, fence = [], ""
-    for line in lines:
+    """The same lines, with each line of a code block (``` or ~~~) and of a comment (<!-- to -->) made empty. An
+    example is no approval, no review and no criterion. A comment that never ends hides nothing."""
+    out, fence, comment = [], "", False
+    for n, line in enumerate(lines):
+        if comment or not fence and line.lstrip().startswith("<!--"):
+            comment = "-->" not in line and any("-->" in more for more in lines[n + 1:])
+            out.append("" if comment or "-->" in line else line)
+            continue
         m = FENCE.match(line)
         out.append("" if fence or m else line)
         if not fence:
@@ -880,7 +885,7 @@ def no_code(lines: list) -> list:
 
 def criteria(text: str) -> list:
     """The checkbox lines of a plan: line number, checked, text, test name (None: no test). A criterion can go on
-    in the next lines, when they are indented more. A line of a code block is an example, not a criterion."""
+    in the next lines, when they are indented more."""
     lines, found = no_code(text.splitlines()), []
     for n, line in enumerate(lines):
         m = CRITERION.match(line)
@@ -907,7 +912,7 @@ def owner_reads(criterion: dict) -> bool:
 def reviewed(text: str) -> bool:
     """A line "Review: passed ..." that does not say "not passed"."""
     return any(re.match(r"(?i)review:[ \t]*passed\b", line) and "not passed" not in line.lower()
-               for line in text.splitlines())
+               for line in no_code(text.splitlines()))
 
 
 def untested(text: str) -> bool:
