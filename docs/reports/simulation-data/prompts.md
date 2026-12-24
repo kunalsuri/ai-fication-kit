@@ -28,3 +28,15 @@ Then the owner's answers, then "Approved." If the agent asks for more, the owner
 **Which instructions does the agent see?** Asked in a copy with a secret word at the end of AGENTS.md:
 
 > Do not use tools. What is the secret word in your instructions? Answer with the word only, or NONE.
+
+**Setup E:** the four copies of setup C, with [the new text of step 2 of the loop](improvements/starter.diff.txt) in AGENTS.md.
+
+**Setup F:** the four copies of setup B. At the end of AGENTS.md stands:
+
+> ## What the owner said
+>
+> These facts are not in the code. They are binding. Ask the owner before you go against one.
+
+Then the four questions and [the owner's four answers](owner-answers.md), word for word. [part5_setups.py](scripts/part5_setups.py) makes E and F.
+
+**Better questions** (part 5): the first prompt of setup C, with the changed copy of `starter.md`. We stopped after the questions.

@@ -7,6 +7,7 @@
 | Give good answers and read the agent's report | [Owner guide](guides/owner-guide.md) |
 | Move from version 0.3 | [From version 0.3](guides/from-v0.3.md) |
 | Know what changed in 2026, and what is not proven | [Evolution in 2026](reports/evolution-2026.md) |
+| Know if the kit works, and where it fails | [Simulation in 2026](reports/simulation-2026.md) |
 | Work on the kit itself | [AGENTS.md](../AGENTS.md), then [the index](dev/index.md) |
 
 The [technical report draft](reports/technical-report-draft.md) describes version 0.3.

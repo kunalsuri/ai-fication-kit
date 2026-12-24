@@ -11,7 +11,7 @@ is a good result. The method, the tasks and the success limits are in [the plan]
 
 ## Acceptance criteria
 
-- [ ] The numbers in the report are the numbers of the run table (test: simulation.test.mjs)
+- [x] The numbers in the report are the numbers of the run table (test: simulation.test.mjs)
 - [ ] The plan, the tasks, the hidden tests and the limits are committed before the first counted run (owner reads)
 - [ ] The report answers on its first page: what works, what fails, what to change first (owner reads)
 - [ ] Each failure in the report has one real example and a cause (owner reads)
@@ -27,6 +27,7 @@ is a good result. The method, the tasks and the success limits are in [the plan]
 
 - 2026-12-23: the plan is fixed after a pilot. No counted run yet.
 - 2026-12-23: part 1 is done: 11 of 11 setups pass `tools/check-setup.mjs`. Parts 2 and 3 run. The plan lists three changes.
+- 2026-12-24: all runs are done, 39.19 dollars. The report and its test are written. Next: an independent check, then CI.
 
 ## Tried and failed
 

@@ -174,3 +174,6 @@ A third comparison tests if the kit can be much smaller:
 | Stop task P-lazy, Sonnet | F | 5 |
 
 There is no Sonnet run of C on a secret task, because the money is short.
+
+After part 5: all planned runs are done, 39.19 dollars in total. In `5-P-currency-C-haiku-3` the agent was done and waited for its own timer, so we stopped
+the process. E and F started before all runs of part 2 had ended, but after most of its results were known.
