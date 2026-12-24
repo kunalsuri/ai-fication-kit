@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { join } from 'node:path';
 import { project } from './helpers/repo.mjs';
+import { about as records, locate, names } from '../tools/about.mjs';
 
 const FILES = {
   'src/tax.mjs': '', 'src/README.md': '', 'src/other.mjs': '', 'lib/deep/x.mjs': '',
@@ -18,6 +19,7 @@ const FILES = {
   'docs/dev/specs/s.md': 'See [the code](../../../src/tax.mjs).\nAnd README.md, and templates/src/tax.mjs.\n',
   'docs/dev/specs/README.md': 'src/tax.mjs\n',
   'test/tax.test.mjs': "const tools = ['tax.mjs'];\n",
+  'test/sub/deep.test.mjs': '// src/tax.mjs\n',
 };
 
 const about = (p, ...args) => p.node('tools/about.mjs', args);
@@ -32,6 +34,7 @@ test('about finds decisions, open and doing rows, specs and tests that name a fi
     assert.match(out, /B-02 \(doing\): doing row/);
     assert.match(out, /docs\/dev\/specs\/s\.md: line 1$/m);
     assert.match(out, /test\/tax\.test\.mjs: line 1$/m);
+    assert.match(out, /test\/sub\/deep\.test\.mjs: line 1$/m);
     assert.doesNotMatch(out, /D-02|B-03|specs\/README/);
   }
 });
@@ -49,6 +52,9 @@ test('about says where it looked when it finds nothing', (t) => {
 test('about does not count a common file name alone', (t) => {
   const p = project(t, { tools: ['about.mjs'], files: FILES });
   assert.match(about(p, 'src/README.md').out, /specs: none/);
+  // A relative link says which one it is.
+  p.write({ 'docs/dev/specs/r.md': '[pages](../../README.md)\n' });
+  assert.match(about(p, 'docs/README.md').out, /specs\/r\.md: line 1$/m);
 });
 
 test('about works for a folder', (t) => {
@@ -66,11 +72,32 @@ test('about answers for a removed file that a record names', (t) => {
   assert.doesNotMatch(out, /B-0/);
   p.write({ 'docs/dev/specs/g.md': 'We removed lib/gone.mjs.\n' });
   assert.equal(about(p, 'lib/gone.mjs').code, 0);
+  // A removed file asked by its bare name is found by its full path in a record.
+  const bare = (rel, exists) => names('We removed lib/gone.mjs.', { rel, exists, folder: false }, 'docs/dev');
+  assert.equal(bare('gone.mjs', false), true);
+  assert.equal(bare('gone.mjs', true), false);
 });
 
-test('about exits 2 for bad usage', (t) => {
+test('about names at most 5 lines and shows that there are more', (t) => {
+  const p = project(t, { git: false, files: { 'a.mjs': '', 'docs/dev/specs/s.md': 'a.mjs\n'.repeat(5) } });
+  const specs = () => records(p.dir, locate(p.dir, 'a.mjs', p.dir)).find((kind) => kind.label === 'specs').hits;
+  assert.deepEqual(specs(), ['docs/dev/specs/s.md: line 1, 2, 3, 4, 5']);
+  p.write({ 'docs/dev/specs/s.md': 'a.mjs\n'.repeat(6) });
+  assert.deepEqual(specs(), ['docs/dev/specs/s.md: line 1, 2, 3, 4, 5, …']);
+  // A record does not list itself.
+  p.write({ 'docs/dev/specs/s.md': 'This is s.md.\n' });
+  const self = records(p.dir, locate(p.dir, 'docs/dev/specs/s.md', p.dir));
+  assert.deepEqual(self.find((kind) => kind.label === 'specs').hits, []);
+});
+
+test('about takes a path from the root of the project, also in a subfolder', (t) => {
+  const p = project(t, { git: false, files: FILES });
+  assert.equal(locate(p.dir, 'src/tax.mjs', join(p.dir, 'lib')).rel, 'src/tax.mjs');
+});
+
+test('about exits 2 for bad usage or a path outside the project', (t) => {
   const p = project(t, { tools: ['about.mjs'], files: FILES });
-  for (const args of [[], ['a', 'b'], ['--x'], ['.'], ['..']]) assert.equal(about(p, ...args).code, 2, args.join(' '));
+  for (const args of [[], ['a', 'b'], ['--x'], ['.'], ['..'], [process.execPath]]) assert.equal(about(p, ...args).code, 2, args.join(' '));
 });
 
 test('about works without any records', (t) => {

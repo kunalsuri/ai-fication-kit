@@ -23,7 +23,7 @@
  * their children run from tools/. It does not count copies of a tool in a temporary project.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { run } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -123,6 +123,14 @@ function list(root, { whole, rest, names }) {
 
 const indent = (text) => String(text).trimEnd().replace(/^/gm, '  ');
 
+/** The order to start the files: clock.test.mjs, which runs all others again, then the largest first. A large file mostly
+ *  takes long, and a long file that starts last delays the end. */
+export function startOrder(files) {
+  const weight = (file) => (basename(file) === 'clock.test.mjs' ? Infinity : statSync(file).size);
+  return files.map((file) => [weight(file), file]).sort(([a, x], [b, y]) => (a === b ? (x < y ? -1 : 1) : b - a))
+    .map(([, file]) => file);
+}
+
 /** Run one group of files and add the results to `total`. */
 async function runGroup(root, files, patterns, options, total) {
   const ran = new Set();
@@ -132,7 +140,7 @@ async function runGroup(root, files, patterns, options, total) {
     console.log(`FAIL ${name} (${relative(root, file)})\n${indent(message)}`);
   };
   const stream = run({
-    files, concurrency: true, testNamePatterns: patterns,
+    files: startOrder(files), concurrency: true, testNamePatterns: patterns,
     ...(options.cov && { coverage: true, coverageIncludeGlobs: ['tools/**'] }),
   });
   for await (const { type, data } of stream) {

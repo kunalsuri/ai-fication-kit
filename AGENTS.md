@@ -38,6 +38,7 @@ Node 22 or newer. There is nothing to install.
 ```bash
 node tools/run.mjs -k <text>                       # while you work: tests whose file or name contains the text
 node tools/run.mjs --quiet                         # the one full run, after the commit, at the end
+node tools/mutate.mjs --changed                    # do the tests see small faults on the lines that you changed?
 node tools/spec.mjs docs/dev/specs/<name>.md --write   # run the test of each criterion and tick what passes
 node tools/sync.mjs                                # after a change in .agents/skills or .agents/agents
 node tools/check-setup.mjs <folder>                # check a project that starter.md set up

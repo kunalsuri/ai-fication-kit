@@ -233,6 +233,12 @@ test('check ends with the exit code of the command and passes its output through
   // The first of two joined commands fails, and a command that changes the folder or ends the shell stays inside.
   assert.equal(setup(t, { command: 'false && true' }).check().code, 1);
   assert.equal(setup(t, { command: 'exit 3' }).check().code, 3);
+  // No command is not a pass.
+  const none = setup(t, { command: '' });
+  const empty = none.check();
+  assert.equal(empty.code, 2, empty.out + empty.err);
+  assert.match(empty.out, /check: FAILED, "check" in \.agents\/project\.json is empty/);
+  assert.deepEqual(record(none), []);
   const moved = setup(t, { command: 'cd .githooks' });
   assert.match(moved.checked(), /passed and recorded/);
   assert.equal(record(moved).length, 1);

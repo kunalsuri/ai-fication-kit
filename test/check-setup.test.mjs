@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { cpSync, existsSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { exec, project, ROOT } from './helpers/repo.mjs';
-import { checkSetup, ciFiles, names, runsCommand } from '../tools/check-setup.mjs';
+import { checkSetup, ciFiles, decisions, lookTable, names, runsCommand } from '../tools/check-setup.mjs';
 
 const agents = ({ record = 'docs/dev/decisions.md', command = 'node --test', extra = '' } = {}) => `# AGENTS.md
 ## Where to look
@@ -90,6 +90,7 @@ test('check-setup takes the decisions from the table, also a folder with a markd
   });
   assert.equal(code, 0, out);
   assert.match(out, /1 rule entries, 1 with a proof/);
+  assert.match(out, /^ok +proof: "Tax":/m, 'one rule in a file keeps the title of the file');
   assert.match(out, /not checked as rules.*An old record/);
 });
 
@@ -155,6 +156,30 @@ test('check-setup reports a path or link in the table that does not exist', (t) 
   assert.match(out, /^FAULT +paths: not in the project: lib\/; not in the project: docs\/notes x\.md$/m);
 });
 
+test('check-setup faults an absolute path, a path out of the project, and missing decisions', async (t) => {
+  const p = project(t, { git: false, files: { 'outside.txt': '', 'app/src/a.mjs': '' } });
+  const extra = `| More | \`${join(p.dir, 'app', 'src')}\` and \`../outside.txt\` |\n`;
+  p.write({ 'app/AGENTS.md': agents({ extra }).replace('**The check,', 'No check,') });
+  const out = [];
+  assert.equal(await checkSetup(join(p.dir, 'app'), (line) => out.push(line)), false);
+  const all = out.join('\n');
+  assert.ok(all.includes(`not in the project: ${join(p.dir, 'app', 'src')}; not in the project: ../outside.txt`), all);
+  assert.match(all, /^FAULT +rules: not run/m);
+  assert.match(all, /^FAULT +proof: not run/m);
+});
+
+test('check-setup reads the table and the decisions as Markdown shows them', (t) => {
+  const table = '| You need | Go to |\n| --- | --- |\n| The code | src |\n';
+  assert.deepEqual(lookTable(`## Where to look\n${table}\n## Other\n\n${table}`), [['The code', 'src']]);
+  assert.deepEqual(lookTable(`${table}\n## Other\n`), [], 'no "Where to look" heading');
+  const rule = (name, text) => `\n## ${name}\n\n- Test: \`${name}\`\n- Proof: in \`a\` replace ${text} with \`\`\n`;
+  const p = project(t, { git: false, files: {
+    'adr/0001.md': `# Two rules\n${rule('one', '` x `')}${rule('two', '`` `x` ``')}`,
+  } });
+  const { rules } = decisions(join(p.dir, 'adr'));
+  assert.deepEqual(rules.map((r) => [r.title, r.proofs[0]?.text]), [['one', ' x '], ['two', '`x`']]);
+});
+
 test('check-setup reports a red check and does not run the proofs', (t) => {
   const { code, out } = check(t, { 'AGENTS.md': agents({ command: 'node -e "process.exit(3)"' }) });
   assert.equal(code, 1);
@@ -175,8 +200,15 @@ test('check-setup is not satisfied when only the passing tests are named', (t) =
 });
 
 test('check-setup reports a proof text that is not exactly once in its file', (t) => {
-  const { code, out } = check(t, decided(entry('tax is rounded down', 't', 'x'), entry('b', 'absent', 'x')));
+  const { code, out } = check(t, {
+    'src/twice.txt': 'keep keep\n',
+    ...decided(entry('tax is rounded down', 't', 'x'), entry('b', 'absent', 'x'), entry('c', 'keep', 'x', 'src/twice.txt'),
+      entry('d', 'a', 'x', 'src/none.mjs'), entry('e', 'net * 19', 'net * 19')),
+  });
   assert.equal(code, 1);
+  assert.match(out, /is 2 times in src\/twice\.txt/, 'also when the text is at the start of the file');
+  assert.match(out, /"The tax: d": src\/none\.mjs is not a file$/m);
+  assert.match(out, /"The tax: e": the new text is the same as the old text$/m);
   assert.match(out, /times in src\/tax\.mjs, not once: t$/m);
   assert.match(out, /is 0 times in src\/tax\.mjs/);
 });
@@ -219,14 +251,18 @@ test('check-setup does not write through a link to a file of the project', (t) =
   const source = join(p.dir, 'app', 'src', 'tax.mjs');
   try {
     symlinkSync(source, join(p.dir, 'app', 'src', 'link.mjs'));
+    symlinkSync('tax.mjs', join(p.dir, 'app', 'src', 'near.mjs'));
   } catch {
     return t.skip('this system cannot make symbolic links');
   }
+  // A relative link stays a link in the copy, so a proof through it works.
   writeFileSync(join(p.dir, 'app', 'docs', 'dev', 'decisions.md'),
-    entry('tax is rounded down', 'Math.floor(', 'Math.round(', 'src/link.mjs'));
+    entry('tax is rounded down', 'Math.floor(', 'Math.round(', 'src/link.mjs')
+    + entry('tax is rounded down', 'Math.floor(', 'Math.ceil(', 'src/near.mjs').replace('## The tax', '## Near'));
   const { code, out } = p.node('tools/check-setup.mjs', ['app']);
   assert.equal(code, 1);
   assert.match(out, /leaves the copy/);
+  assert.match(out, /^ok +proof: "Near: /m);
   assert.equal(readFileSync(source, 'utf8'), files()['src/tax.mjs']);
 });
 
@@ -299,6 +335,11 @@ test('another test with a longer or a passing name does not count as the test of
   assert.equal(names('=== RUN   TestRule\n--- PASS: TestRule (0.00s)\n--- FAIL: TestO (0.00s)', 'TestRule'), false);
   assert.equal(names('--- FAIL: TestRule (0.00s)', 'TestRule'), true);
   assert.equal(names('FAIL: test_rule (test_rules.Rules)', 'test_rule'), true);
+  assert.equal(names('test_rule failed', 'test_rule'), true);
+  assert.equal(names('not ok 1 - rule \\#2 in C:\\\\x', 'rule #2 in C:\\x'), true, 'TAP escapes');
+  assert.equal(names('FAIL: test_rule_two, test_rule', 'test_rule'), true);
+  assert.equal(names('FAIL: mytest_rule', 'test_rule'), false);
+  assert.equal(names('FAIL: rule2', 'rule'), false);
 });
 
 test('the last line counts proven, not proven, text and unchecked entries', async (t) => {

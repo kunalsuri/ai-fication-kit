@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { exec, project, ROOT } from './helpers/repo.mjs';
@@ -29,15 +29,15 @@ test('all other tests pass one year ahead, in a temporary folder with an odd nam
   t.after(() => rmSync(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }));
   const temp = join(home, ODD);
   mkdirSync(temp);
-  const folder = join(ROOT, 'test');
-  const files = readdirSync(folder).filter((name) => name.endsWith('.test.mjs'))
-    .map((name) => join(folder, name)).filter((file) => file !== SELF);
+  const files = readdirSync(join(ROOT, 'test')).filter((name) => name.endsWith('.test.mjs') && name !== basename(SELF));
   assert.ok(files.length, 'no other test file');
   const zone = process.env.TZ === 'Pacific/Kiritimati' ? 'America/Adak' : 'Pacific/Kiritimati';
-  const done = runTests(files, ROOT, {
+  // With names, the runner makes no record of a full pass.
+  const args = [join(ROOT, 'tools', 'run.mjs'), '--quiet', ...files.flatMap((name) => ['-k', name])];
+  const done = exec(process.execPath, args, { cwd: ROOT, env: {
     NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ''} ${AHEAD.NODE_OPTIONS}`.trim(),
     TZ: zone, HOME: home, USERPROFILE: home, AIKIT_CLOCK: '1', TMPDIR: temp, TEMP: temp, TMP: temp,
-  });
+  } });
   assert.equal(done.code, 0, done.out + done.err);
   assert.deepEqual(readdirSync(temp), [], 'a test left files in the temporary folder');
 });
