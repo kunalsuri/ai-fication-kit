@@ -69,6 +69,16 @@ test('a missing path, an unknown flag and a missing test name in code are report
   ]);
 });
 
+test('a page for users can name a file that starter.md makes, and no other missing file', (t) => {
+  const small = project(t, { files: {
+    'starter.md': '## Templates\n\n### `.agents/run.sh`\n\n```sh\n```\n\n#### `.agents/full/one.sh`\n', '.agents/README.md': '`.agents/run.sh`\n',
+    'README.md': '`sh .agents/run.sh start` `.agents/ran.sh`\n', 'docs/a.md': '`.agents/run.sh` `.agents/full/` `.agents/fulls/`\n',
+  } });
+  assert.deepEqual(brokenClaims(small.dir).sort(), [
+    '.agents/README.md: .agents/run.sh does not exist', 'README.md: .agents/ran.sh does not exist',
+    'docs/a.md: .agents/fulls does not exist']);
+});
+
 test('a history page is checked for links only', (t) => {
   const old = '`tools/gone.mjs` [gone](gone.md)\n';
   const small = project(t, { files: {

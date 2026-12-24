@@ -4,6 +4,7 @@
 | You want to | Read |
 | --- | --- |
 | Learn with an exercise, without knowledge of Git or tests | [Student guide](student-guide.md) |
+| Choose between a small and a full setup | [Small or Full](small-or-full.md) |
 | Set up your project | [Getting started](getting-started.md) |
 | Give good answers and read the agent's report | [Owner guide](guides/owner-guide.md) |
 | Move from version 0.3 | [From version 0.3](guides/from-v0.3.md) |

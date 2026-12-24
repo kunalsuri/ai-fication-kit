@@ -3,6 +3,7 @@
  * Read starter.md for the tests: its parts, its templates and the filling of the templates.
  *
  * Usage: parseTemplates(read('starter.md')) gives one entry for each "### `path`" under "## Templates".
+ * parseFullTemplates does the same for the "#### `path`" headings under "## Full size", "### Full templates".
  * fill(template, [[name, value], ...]) replaces each "[[FILL: name]]" with the next value of that name.
  * Exit codes: none, this is a module. A missing or unused fill throws.
  * Limits: a code block starts and ends with three backticks at the start of a line. No other fences.
@@ -75,4 +76,14 @@ export function fill(template, values) {
   });
   if (left.length) throw new Error(`unused fill: ${left.map(([name]) => name).join(', ')}`);
   return text;
+}
+
+/** As parseTemplates, for the "#### `path`" headings under "## Full size", "### Full templates". */
+export function parseFullTemplates(starter) {
+  const found = new Map();
+  for (const [title, body] of parts(part(part(starter, '##', 'Full size'), '###', 'Full templates'), '####')) {
+    const path = /^`(.+)`$/.exec(title)?.[1];
+    if (path) found.set(path, blocks(body).at(-1) ?? null);
+  }
+  return found;
 }

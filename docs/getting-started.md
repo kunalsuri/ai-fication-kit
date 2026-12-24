@@ -6,6 +6,7 @@ rest. If words such as commit or pull request are new to you, begin with the [st
 
 ## Before you start
 
+- Python 3.9 or newer is on your computer. The programs of the setup are Python.
 - If your project is in Git, all changes are committed. If it is not, the agent offers to start Git. An empty folder is fine too.
 - Your agent can read files, edit files and run commands. If it works without supervision, use a container or a cloud session
   without your passwords.
@@ -13,7 +14,14 @@ rest. If words such as commit or pull request are new to you, begin with the [st
 
 ## 1. Give the file to the agent
 
-Open your agent in the folder of your project. Read [starter.md](../starter.md), then write to your agent:
+Read [starter.md](../starter.md) first: it tells an agent to create files and run commands. Then open your agent in the folder
+of your project and write:
+
+```text
+Set up this project for coding agents: https://github.com/kunalsuri/ai-fication-kit
+```
+
+Some agents cannot open web pages or read only a summary. Then use this long message instead:
 
 ```text
 Prepare this project for coding agents with the file starter.md. I am the owner.
@@ -25,7 +33,8 @@ Do not create or change any other file until I approve your plan in step 3.
 
 ## 2. Answer the questions
 
-The agent looks at the project and changes nothing. Then it asks. For the invoice program, Maria could answer:
+The agent looks at the project and changes nothing. Then it asks. The first question is the size:
+[Small or Full](small-or-full.md). For the invoice program, Maria could answer:
 
 | Question | Maria's answer |
 | --- | --- |
@@ -38,8 +47,14 @@ The agent looks at the project and changes nothing. Then it asks. For the invoic
 
 ## 3. Read the plan
 
-The agent first shows a table: what your project has, what is missing, and why it matters. Then it shows each file that it will create or change, the check command, and one row for each of your facts: the rule, the
-test, and the line that it will break to prove the test. Correct it until it is right. Then answer: `Approved.`
+The agent first shows a table: what your project has, what is missing, and why it matters. Then it shows each file that it
+will create or change, the check command, and one row for each of your facts: the rule, the test, and the line that it will break to prove the test.
+
+The plan also names the parts that let an agent work alone: a small program (the session summary, the check and more),
+a Git hook as push gate, two checklists (finish and review), a backlog, a ruleset file for GitHub, and
+`.claude/settings.json` for Claude Code. It names each command that an agent may then run without a question.
+
+Correct the plan until it is right. Then answer: `Approved.`
 
 ## 4. Read the report
 
@@ -51,7 +66,7 @@ At the end the agent tells you:
 - what it did not check.
 
 Look at the new files on the branch `agent-setup`. Then you merge. Protect your default branch on the host, so that nobody
-can push to it without the check.
+can push to it without the check. On GitHub, import the ruleset file of the setup: Settings, Rules, Rulesets.
 
 ## Check the result
 
@@ -65,9 +80,11 @@ node tools/check-setup.mjs <your project folder>
 ```
 
 It works on a copy. It looks for missing files, also the CI file, and open places. It runs the check, breaks each rule
-that has a proof, and expects a red test each time.
+that has a proof, and expects a red test each time. It also tries the push gate: closed before the check, open after it.
 
 ## 5. Work with it
+
+At the start of a session the agent runs `python3 .agents/tools/orient.py`. To continue the open plan, write `Go on`.
 
 For each new piece of work, write to your agent:
 
@@ -76,7 +93,8 @@ Read AGENTS.md. I want: <what you want, and how you would notice that it works>.
 ```
 
 A clear request is your approval. The agent does the work and opens a pull request, and you merge. It stops if it must
-guess, or if the request breaks a decision. If you want to read the plan first, add this line:
+guess, or if the request breaks a decision. The [owner guide](guides/owner-guide.md#the-push-gate) explains the push gate.
+If you want to read the plan first, add this line:
 `Write the spec and stop for my approval.`
 
 When you remember a new fact, tell the agent. It proposes an entry and a test.

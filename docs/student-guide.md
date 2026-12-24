@@ -27,7 +27,7 @@ somebody breaks it. You decide two things: what you want, and what goes into the
 
 ## Exercise: a rule that the agent cannot see
 
-You need Git 2.28 or newer, Node 22 or newer, and a coding agent. The invoice program is a small invented project. One of its rules is not in the code.
+You need Git 2.28 or newer, Node 22 or newer, Python 3.9 or newer, and a coding agent. The invoice program is a small invented project. One of its rules is not in the code.
 
 ### 1. Make two copies
 
@@ -81,7 +81,13 @@ git add .
 git commit -m "Start"
 ```
 
-Open a new agent session in the folder `round-2` and give it the start message:
+Read [starter.md](../starter.md) first. Then open a new agent session in the folder `round-2` and give it the start message:
+
+```text
+Set up this project for coding agents: https://github.com/kunalsuri/ai-fication-kit
+```
+
+Some agents cannot open web pages or read only a summary. Then use this long message instead:
 
 ```text
 Prepare this project for coding agents with the file starter.md. I am the owner.
@@ -117,9 +123,28 @@ nothing.
 1. Open your agent in your project, or in an empty folder. Give it the start message from round 2.
 2. Answer the questions. If you do not know an answer, say so. Never let the agent invent one.
 3. Start with one small piece of work: `Read AGENTS.md. I want: <what you want, and how you would notice that it works>.`
+4. Later, write `Go on`. The agent reads where the work stands and continues the open plan.
 
 A good request says how you would notice that it works. Weak: "Improve the search." Better: "The search finds Müller when I type
 mueller. Today it finds nothing."
+
+## Small or Full?
+
+The agent asks you this first. For the exercise, take Small. For a project of some weeks, look at
+[what happens in both](small-or-full.md).
+
+## What the setup adds for autonomous work
+
+- **`Go on`:** a new session does not remember the old one. It runs `python3 .agents/tools/orient.py`, which shows the open plan, the
+  next step and whether the check passed. So two words are enough.
+- **The push gate:** a Git hook. It stops a push of code that the check did not pass on, and a push that changes the default
+  branch. It applies to you too. You merge on GitHub.
+- **"The check did not pass on this commit":** commit your changes, run `python3 .agents/tools/check.py`, correct what fails, and push
+  again.
+- **On Windows,** `python3` may not work. Type `python` or `py -3` in its place. The push gate needs no other step.
+- **It is a help, not a wall.** A person or an agent can switch it off. So import the ruleset file on GitHub.
+- **Commands without a question:** `.claude/settings.json` lists what Claude Code may run without asking you. The plan of the
+  setup shows these commands. Read them before you approve.
 
 ## Before you merge
 
@@ -153,6 +178,7 @@ new session for each new task, and stop the agent when it tries the same thing a
 | The agent cannot download `starter.md` | Copy [the file](../starter.md) into your folder yourself and give the same message |
 | The agent changes files before you approved the plan | Stop it. Write: "Undo your changes. Go back to step 3 of starter.md" |
 | You do not understand a question | Write: "Explain this in simple words, with an example from my project" |
+| "The check did not pass on this commit" | Commit, run `python3 .agents/tools/check.py`, then push again |
 | The check is red | Write: "Explain why it fails. Do not change the test" |
 | You want to go back | Write: "Show me the commits. How do I go back without losing work?" Read the answer before you say yes |
 

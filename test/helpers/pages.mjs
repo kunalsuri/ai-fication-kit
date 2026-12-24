@@ -156,9 +156,17 @@ function codeOf(text) {
 const inScope = (page) => !isHistory(page) && page.endsWith('.md')
   && (['AGENTS.md', 'README.md', 'CONTRIBUTING.md', 'SECURITY.md'].includes(page) || /^(\.agents|docs)\//.test(page));
 
+/** The files and folders that starter.md makes in a user's project: the headings of its templates. The pages for users name them. */
+function made(root, files) {
+  if (!files.includes('starter.md')) return new Set();
+  const paths = [...read(root, 'starter.md').matchAll(/^####? `([^`]+)`$/gm)].map((found) => found[1].split('/'));
+  return new Set(paths.flatMap((names) => names.map((_, at) => names.slice(0, at + 1).join('/'))));
+}
+
 /** Check b: the paths, tool calls and test names that the current pages write as code are real. */
 export function brokenClaims(root) {
   const files = listFiles(root);
+  const templates = made(root, files);
   const all = entries(files);
   const tops = new Set(files.map((file) => file.split('/')[0]));
   const problems = new Set();
@@ -170,7 +178,8 @@ export function brokenClaims(root) {
         const path = token.replace(/^\.\//, '').replace(/(#.*|(:\d+)+(-\d+)?)$/, '').replace(/\/+$/, '');
         if (/^[\w.-]+\.test\.mjs$/.test(path)) {
           if (!all.has(`test/${path}`)) problems.add(`${page}: ${path} is not in test/`);
-        } else if (path.includes('/') && tops.has(path.split('/')[0]) && !all.has(posix.normalize(path))) {
+        } else if (path.includes('/') && tops.has(path.split('/')[0]) && !all.has(posix.normalize(path))
+          && !(templates.has(path) && (page === 'README.md' || page.startsWith('docs/')))) {
           problems.add(`${page}: ${path} does not exist`);
         }
       }
