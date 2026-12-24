@@ -156,10 +156,11 @@ function codeOf(text) {
 const inScope = (page) => !isHistory(page) && page.endsWith('.md')
   && (['AGENTS.md', 'README.md', 'CONTRIBUTING.md', 'SECURITY.md'].includes(page) || /^(\.agents|docs)\//.test(page));
 
-/** The files that starter.md makes in a user's project: the headings of its templates. The pages for users name them. */
+/** The files and folders that starter.md makes in a user's project: the headings of its templates. The pages for users name them. */
 function made(root, files) {
   if (!files.includes('starter.md')) return new Set();
-  return new Set([...read(root, 'starter.md').matchAll(/^### `([^`]+)`$/gm)].map((found) => found[1]));
+  const paths = [...read(root, 'starter.md').matchAll(/^####? `([^`]+)`$/gm)].map((found) => found[1].split('/'));
+  return new Set(paths.flatMap((names) => names.map((_, at) => names.slice(0, at + 1).join('/'))));
 }
 
 /** Check b: the paths, tool calls and test names that the current pages write as code are real. */

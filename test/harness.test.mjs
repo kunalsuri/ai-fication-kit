@@ -179,11 +179,12 @@ test('about lists the notes, the tests and the commits that name a file', (t) =>
     'AGENTS.md': 'Never touch billing.js\n',
     'docs/dev/decisions.md': '# D\n\n- Where: `src/billing.js`\n',
     'docs/dev/specs/export.md': 'Change billing.js\n',
+    'docs/dev/wiki/billing.md': 'sources: [src/billing.js]\n',
     'test/a test.mjs': "import '../src/billing.js';\n",
     'other.md': 'billing.js\n',
   } });
   const out = p.must('about', 'src/billing.js');
-  for (const line of [/AGENTS\.md:1:.*Never touch/, /docs\/dev\/decisions\.md:3:/, /specs\/export\.md:1:/,
+  for (const line of [/AGENTS\.md:1:.*Never touch/, /docs\/dev\/decisions\.md:3:/, /specs\/export\.md:1:/, /wiki\/billing\.md:1:/,
     /^ *test\/a test\.mjs$/m, /[0-9a-f]{7} start/]) assert.match(out, line, out);
   assert.doesNotMatch(out, /other\.md|does not prove/);
   const none = p.must('about', 'src/nothing.js');

@@ -128,6 +128,11 @@ nothing.
 A good request says how you would notice that it works. Weak: "Improve the search." Better: "The search finds Müller when I type
 mueller. Today it finds nothing."
 
+## Small or Full?
+
+The agent asks you this first. For the exercise, take Small. For a project of some weeks, look at
+[what happens in both](small-or-full.md).
+
 ## What the setup adds for autonomous work
 
 - **`Go on`:** a new session does not remember the old one. It runs `sh .agents/harness.sh start`, which shows the open plan, the

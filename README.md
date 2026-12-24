@@ -30,6 +30,15 @@ you some questions, shows a plan, and does the work after your yes.
 The agent must not overwrite files that exist, and it does not add a part that you already have. You approve the plan of the
 setup, you say what you want, and you merge.
 
+## Small or Full: you choose
+
+The agent asks you this first. [This page shows both, step by step](docs/small-or-full.md).
+
+- **Small,** for an exercise or some days of work. You ask for one task, an agent does it, you merge.
+- **Full,** for a mid or large project. You approve a list of features one time. A loop then starts a new agent session for each step:
+  plan, build, review, finish. It keeps a wiki, a roadmap, a feature list and a file map. It stops when it needs you. You merge at the
+  end.
+
 ## For a coding agent
 
 If a person gave you the address of this repository, they want you to set up **their** project. If the message says something

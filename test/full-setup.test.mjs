@@ -1,0 +1,240 @@
+// Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved.
+/**
+ * The Full size of starter.md. Its filled templates, together with those of Small, give a Node project that passes the
+ * lint of the loop, its own check and tools/check-setup.mjs, and that the loop can start and finish. The steps for Full
+ * say how to make the wiki, the rules for areas and the roadmap, and what the owner sees before the first loop.
+ *
+ * Usage: node tools/run.mjs -k full-setup
+ * Exit codes: those of the test runner.
+ * Limits: needs `sh`, `awk` and Git on PATH. No agent runs: the test writes what each step of the loop would write. The
+ * text checks read a few key words, they do not judge the sentences.
+ */
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { exec, project, ROOT } from './helpers/repo.mjs';
+import { blocks, fill, parseFullTemplates, parseTemplates, part, read } from './helpers/starter.mjs';
+
+const STARTER = read('starter.md');
+const SMALL = parseTemplates(STARTER);
+const FULL = parseFullTemplates(STARTER);
+
+const TEST_NAME = 'the tax of a line is rounded down';
+const TITLE = 'The tax of a line is rounded down, never up';
+const PLAN = 'docs/dev/specs/tax-note.md';
+const WIKI = 'docs/dev/wiki/billing.md';
+const ROADMAP = 'docs/dev/roadmap.md';
+
+/** A bad copy: `from` must be in the text, so that a change of starter.md cannot make the copy equal to it. */
+function bad(text, from, to) {
+  const copy = text.replace(from, to);
+  assert.notEqual(copy, text, `not in the text: ${from}`);
+  return copy;
+}
+
+/** The lines that Full adds to AGENTS.md: the table rows go on top of "Where to look", the other parts at the end. */
+function mergeAgents(page, starter) {
+  const full = part(part(starter, '##', 'Full size'), '###', 'Full templates');
+  const added = blocks(part(full, '####', 'Lines to add to AGENTS.md'))[0]?.body ?? '';
+  const at = added.indexOf('\n## ');
+  assert.ok(at > 0, 'no lines to add to AGENTS.md');
+  const head = '| You need | Go to |\n| --- | --- |\n';
+  return `${bad(page, head, `${head}${added.slice(0, at).trim()}\n`)}\n${added.slice(at + 1)}`;
+}
+
+/** A sample Node project with all files of a Full setup, committed on main, with one wiki page read at that commit. */
+function sample(t) {
+  const made = new Set();
+  const template = (map, path, values = []) => {
+    assert.ok(map.get(path)?.closed, `no template: ${path}`);
+    if (map === FULL) made.add(path);
+    return fill(map.get(path).body, values);
+  };
+  const small = (path, values) => template(SMALL, path, values);
+  const full = (path, values) => template(FULL, path, values);
+  const files = {
+    'billing.mjs': 'export function lineTax(cents, percent) {\n  return Math.floor((cents * percent) / 100);\n}\n',
+    'test/rules.test.mjs': small('test/rules.test.mjs', [['function', 'lineTax'], ['path to the file', '../billing.mjs'],
+      ['the rule in one sentence', TEST_NAME], ['call', 'lineTax(999, 19)'], ['right result', '189'],
+      ['the reason, and "ask the owner before you change this"', 'The tax office wants it']]),
+    '.agents/harness.sh': small('.agents/harness.sh', [
+      ["the project's own command for all tests and lint; join more than one with &&",
+        'node --test && sh .agents/loop.sh lint'], ['default branch', 'main']]),
+    '.githooks/pre-push': small('.githooks/pre-push'),
+    '.gitattributes': small('.gitattributes'),
+    '.gitignore': '.agents/STOP\n',
+    '.claude/settings.json': small('.claude/settings.json'),
+    '.agents/skills/finish/SKILL.md': small('.agents/skills/finish/SKILL.md'),
+    '.agents/skills/review/SKILL.md': small('.agents/skills/review/SKILL.md'),
+    'docs/dev/backlog.md': small('docs/dev/backlog.md'),
+    '.github/rulesets/main.json': small('.github/rulesets/main.json', [['name of the CI job, for example check', 'check']]),
+    '.github/workflows/check.yml': small('.github/workflows/check.yml', [['default branch', 'main'],
+      ['current release', 'v0'], ['steps that install the language and the project\'s packages, or remove this line', 'x']]),
+    'CLAUDE.md': small('CLAUDE.md'),
+    'AGENTS.md': mergeAgents(small('AGENTS.md', [
+      ['one or two sentences: what the project does and for whom', 'It computes the tax of invoices for Maria.'],
+      ['folder', '.'], ['folder', 'test'], ['command, or "nothing to install"', 'nothing to install'],
+      ['command', 'node --test'],
+      ['each answer to "What needs your permission first?", or remove this line', 'A new package.'],
+      ['each answer to "What must an agent never touch?", or "nothing named by the owner"', 'the export format']]), STARTER),
+    'docs/dev/decisions.md': small('docs/dev/decisions.md', [['the rule in one sentence', TITLE],
+      ['name or role', 'Maria'], ["today's date", '2001-02-03'],
+      ['the reason, close to the owner\'s own words, or "reason unknown"', 'The tax office wants it'],
+      ['file', 'billing.mjs'], ['function or heading', 'lineTax'], ['name of the test', TEST_NAME],
+      ['file', 'billing.mjs'], ['text', 'Math.floor'], ['text that breaks the rule', 'Math.round'],
+      ['each question that the owner could not answer, or "none"', 'none']]),
+    '.agents/loop.sh': full('.agents/loop.sh', [
+      ['the command that runs one test by name, with the name as "$1"', 'node --test --test-name-pattern="$1"'],
+      ['the command that starts one new agent session with the text "$1", for example claude -p "$1" --permission-mode acceptEdits',
+        'false'],
+      ['default branch', 'main']]),
+    'docs/dev/README.md': full('docs/dev/README.md'),
+    'docs/dev/index.md': full('docs/dev/index.md', [
+      ['three to six lines: the parts of the program and what goes from one to the other', 'One part: billing.'],
+      ['name of the part', 'Billing'], ['file name of its page', 'billing'], ['what it covers', 'the tax of a line']]),
+    'docs/dev/log.md': full('docs/dev/log.md', [["today's date", '2001-02-03']]),
+    'docs/dev/features.md': full('docs/dev/features.md', [['feature that works today', 'Tax of a line'],
+      ['file or folder', 'billing.mjs'], ['link to its page, or "none"', 'none']]),
+    'docs/dev/layout.md': full('docs/dev/layout.md', [['code file or folder', 'billing.mjs'], ['test folder', 'test/']]),
+    [ROADMAP]: full(ROADMAP, [['feature name', 'Tax note'], ['what the user gets, and how to notice it', 'a note on the bill'],
+      ['approved or idea', 'approved']]),
+    // The form for plans keeps its open places: the agent fills a copy for each piece of work.
+    'docs/dev/specs/TEMPLATE.md': FULL.get('docs/dev/specs/TEMPLATE.md')?.body ?? '',
+    [WIKI]: full('docs/dev/wiki/part.md', [['source files of this part, with commas', 'billing.mjs'],
+      ['test files of this part, with commas', 'test/rules.test.mjs'],
+      ['titles of the decisions about this part with ; between them, or nothing', TITLE], ['short commit that you read', 'none'],
+      ['name of the part', 'Billing'], ['a few lines. Point to files and functions; do not copy the code', 'The tax.'],
+      ['rules from the decisions and the tests, or "nothing known"', 'Round down.'],
+      ['what a new session would get wrong, or "none known"', 'none known'],
+      ['file and function, one line each', 'billing.mjs, lineTax']]),
+    '.agents/README.md': full('.agents/README.md'),
+    '.agents/rules/billing.md': full('.agents/rules/area.md', [['area', 'billing'], ['folder', '.'],
+      ['one rule with its reason or its test', `Round down (test: ${TEST_NAME}).`]]),
+    '.agents/reference/golden-rules.md': full('.agents/reference/golden-rules.md'),
+    '.agents/reference/testing.md': full('.agents/reference/testing.md', [
+      ['the command that runs one test by name', 'node --test --test-name-pattern="<name>"'], ['test folder', 'test/'],
+      ['file of the rule tests', 'test/rules.test.mjs']]),
+    '.agents/reference/ci.md': full('.agents/reference/ci.md'),
+    '.agents/skills/loop/SKILL.md': full('.agents/skills/loop/SKILL.md'),
+    '.agents/skills/wiki-lint/SKILL.md': full('.agents/skills/wiki-lint/SKILL.md'),
+  };
+  assert.deepEqual([...FULL.keys()].filter((path) => !made.has(path)), ['docs/dev/specs/TEMPLATE.md']);
+  const p = project(t, { files });
+  const read1 = (path) => readFileSync(join(p.dir, path), 'utf8');
+  const change = (path, from, to) => writeFileSync(join(p.dir, path), bad(read1(path), from, to));
+  const sh = (...args) => exec('sh', args, { cwd: p.dir });
+  const loop = (...args) => sh('.agents/loop.sh', ...args);
+  change(WIKI, 'checked_at: none', `checked_at: ${p.git('rev-parse', '--short', 'HEAD')}`);
+  p.commit('wiki');
+  return { ...p, read: read1, change, sh, loop, check: () => sh('.agents/harness.sh', 'check') };
+}
+
+const good = (done) => assert.equal(done.code, 0, done.out + done.err);
+
+test('a filled Full setup passes lint, its check and check-setup, and the loop has a first step', (t) => {
+  const p = sample(t);
+  assert.equal(p.loop('lint').out, 'lint: no problem\n');
+  assert.equal(p.loop('stale').out, '');
+  good(p.check());
+  const tool = exec(process.execPath, [join(ROOT, 'tools', 'check-setup.mjs'), p.dir], { cwd: ROOT });
+  good(tool);
+  assert.match(tool.out, /^ok +gate:/m, tool.out);
+  assert.equal(p.loop('next').out, 'PLAN Tax note\n');
+  const about = p.sh('.agents/harness.sh', 'about', 'billing.mjs');
+  assert.match(about.out, /docs\/dev\/wiki\/billing\.md/, about.out);
+});
+
+test('lint of the filled setup fails for a wrong source in a wiki page and for a lost link', (t) => {
+  for (const [path, from, to, say] of [
+    [WIKI, 'sources: [billing.mjs]', 'sources: [gone.mjs]', /gone\.mjs does not exist/],
+    ['docs/dev/index.md', '(wiki/billing.md)', '(wiki/other.md)', /no link to it/],
+  ]) {
+    const p = sample(t);
+    p.change(path, from, to);
+    const done = p.loop('lint');
+    assert.equal(done.code, 1, done.out + done.err);
+    assert.match(done.out, say);
+    assert.notEqual(p.check().code, 0, 'the check does not run the lint');
+  }
+});
+
+test('the rows that Full adds to AGENTS.md name only paths that exist', (t) => {
+  const p = sample(t);
+  const rows = [...p.read('AGENTS.md').matchAll(/^\|[^|\n]+\| `([^`]+)` \|$/gm)].map((found) => found[1]);
+  assert.ok(rows.includes('docs/dev/index.md') && rows.includes('.agents/skills/loop/SKILL.md'), rows.join());
+  assert.deepEqual(rows.filter((path) => !existsSync(join(p.dir, path))), []);
+  assert.match(p.read('AGENTS.md'), /^## The loop without a person$/m);
+});
+
+test('the end state of FINISH passes lint, then gives DELIVER, and DONE after delivered', (t) => {
+  const p = sample(t);
+  p.git('switch', '-q', '-c', 'work/a');
+  const form = bad(p.read('docs/dev/specs/TEMPLATE.md'), 'Status: draft', 'Status: approved (roadmap row, 2001-02-03)');
+  p.write({ [PLAN]: fill(form, [['name', 'Tax note'], ['what the user can do afterwards, in one or two sentences', 'x'],
+    ['what a reader could expect but will not get', 'x'], ['when X happens, the program does Y', 'The tax is right'],
+    ['test name', TEST_NAME]]) });
+  p.change(ROADMAP, '| approved | - |', '| approved | tax-note.md |');
+  assert.equal(p.loop('next').out, `BUILD ${PLAN}: The tax is right (test: ${TEST_NAME})\n`);
+  good(p.loop('tick', PLAN));
+  assert.equal(p.loop('next').out, `REVIEW ${PLAN}\n`);
+  p.change(PLAN, 'Review: not yet', 'Review: passed, 2001-02-03, the tax');
+  assert.equal(p.loop('next').out, `FINISH ${PLAN}\n`);
+  p.commit('code');
+  p.change(WIKI, /checked_at: \w+/, `checked_at: ${p.git('rev-parse', '--short', 'HEAD')}`);
+  p.change(PLAN, /Status: approved.*/, 'Status: done');
+  p.change(ROADMAP, '| approved |', '| done |');
+  p.write({ 'docs/dev/log.md': `${p.read('docs/dev/log.md')}- [2001-02-03] feature | Tax note.\n` });
+  p.commit('finish');
+  good(p.loop('lint'));
+  good(p.check());
+  assert.equal(p.loop('next').out, 'DELIVER\n');
+  good(p.loop('delivered'));
+  assert.equal(p.loop('next').out, 'DONE\n');
+});
+
+const flat = (text) => text.replace(/\s+/g, ' ');
+
+/** The faults of the steps for Full: what each extra of a step must say. */
+function stepFaults(starter) {
+  const steps = part(part(starter, '##', 'Full size'), '###', 'Steps for Full');
+  const names = ['Look', 'Ask', 'Show the plan', 'Create', 'Prove', 'Report'];
+  const at = names.map((name) => steps.search(new RegExp(`^\\*\\*With Step \\d, ${name}\\.\\*\\*`, 'm')));
+  if (at.some((start, i) => start < 0 || start < (at[i - 1] ?? 0))) return ['a step is missing or out of order'];
+  const [look, ask, plan, create, prove, report] = at.map((start, i) => flat(steps.slice(start, at[i + 1])));
+  return [
+    ['wiki parts', look, /wiki page/], ['areas', look, /areas that need their own rules/],
+    ['one test', look, /one test by its name/], ['agent command', look, /"Installed" is not "can run"/],
+    ['roadmap', ask, /Which features go on the roadmap\?/], ['approval', ask, /Which are approved now\?/],
+    ['rounds', ask, /How many rounds/],
+    ['command', plan, /exact command of the loop/], ['without a person', plan, /without a person/],
+    ['paid', plan, /paid agent session/], ['no cost before', plan, /nobody can say the cost before/],
+    ['budget', plan, /--max-budget-usd/],
+    ['lint in the check', create, /&& sh \.agents\/loop\.sh lint/], ['no run', create, /Do \*\*not\*\* add `run`/],
+    ['wiki from code', create, /from code that you read/], ['rules', create, /one file of rules for each area/],
+    ['lines', create, /Lines to add to AGENTS\.md/],
+    ['lint fails', prove, /`lint` must now fail/], ['next', prove, /loop\.sh next/],
+    ['start', report, /git switch -c work\/.*loop\.sh run/], ['stop', report, /\.agents\/STOP/],
+    ['question', report, /`OWNER` means/],
+  ].filter(([, text, pattern]) => !pattern.test(text)).map(([what]) => what);
+}
+
+test('the steps for Full make the wiki, rules and roadmap and show the command, limits and cost first', () => {
+  assert.deepEqual(stepFaults(STARTER), []);
+  for (const [from, to] of [
+    ['Each gets a wiki page', 'Each is noted'], ['Which features go on the roadmap?', 'Anything else?'],
+    ['How many rounds may', 'May'], ['nobody can say the cost before', 'it is cheap'], ['--max-budget-usd', '--budget'],
+    ['Do **not** add `run`', 'Add `run`'], ['**With Step 3, Show the plan.**', '**Later.**'],
+    ['`lint` must now fail', '`lint` runs'], ['What `OWNER` means', 'What it means'],
+  ]) assert.notDeepEqual(stepFaults(bad(STARTER, from, to)), [], from);
+});
+
+/** The step words of `next` that have no section in the loop skill. */
+const wordFaults = (skill) => ['PLAN', 'BUILD', 'REVIEW', 'FINISH', 'DELIVER', 'OWNER', 'DONE']
+  .filter((word) => !new RegExp(`^## (.* and )?${word}\\b`, 'm').test(skill));
+
+test('the loop skill has a section for each word that next can print', () => {
+  const skill = FULL.get('.agents/skills/loop/SKILL.md').body;
+  assert.deepEqual(wordFaults(skill), []);
+  assert.deepEqual(wordFaults(bad(skill, '## REVIEW', '## Look')), ['REVIEW']);
+});

@@ -58,22 +58,22 @@ of nothing is no pass.
 
 The choice:
 
-- [ ] Step 2 of `starter.md` starts with the question Small or Full, recommends one from what the agent saw, and shows both side by side: files, who does what, number of times the owner is needed, cost, and when to choose it. The owner decides (test: size-choice.test.mjs)
-- [ ] The agent reads `## Full size` only after the choice Full, and a Small project can become Full later (test: size-choice.test.mjs)
-- [ ] `docs/small-or-full.md` shows one wish in both sizes, step by step, with the two file trees and a picture of the loop, and says what is not measured. README, getting started and the student page link to it (test: size-choice.test.mjs)
+- [x] Step 2 of `starter.md` starts with the question Small or Full, recommends one from what the agent saw, and shows both side by side: files, who does what, number of times the owner is needed, cost, and when to choose it. The owner decides (test: size-choice.test.mjs)
+- [x] The agent reads `## Full size` only after the choice Full, and a Small project can become Full later (test: size-choice.test.mjs)
+- [x] `docs/small-or-full.md` shows one wish in both sizes, step by step, with the two file trees and a picture of the loop, and says what is not measured. README, getting started and the student page link to it (test: size-choice.test.mjs)
 
 The loop program, tested by running the template:
 
-- [ ] `next` prints the right line for each state of the table above, also with Windows line ends (test: loop.test.mjs)
-- [ ] `run` with a false agent goes from an approved roadmap row to `DONE`, one session for each step (test: loop.test.mjs)
-- [ ] `run` stops for each reason above, says the reason, and never runs on the default branch (test: loop.test.mjs)
-- [ ] `tick` ticks only a criterion whose test ran and passed. A failed test, a test that does not exist and a skipped test stay open (test: loop.test.mjs)
-- [ ] `lint` fails for a missing source, test, decision, link in the index, path in features or layout, and a bad log line. `stale` only warns (test: loop-wiki.test.mjs)
+- [x] `next` prints the right line for each state of the table above, also with Windows line ends (test: loop.test.mjs)
+- [x] `run` with a false agent goes from an approved roadmap row to `DONE`, one session for each step (test: loop.test.mjs)
+- [x] `run` stops for each reason above, says the reason, and never runs on the default branch (test: loop.test.mjs)
+- [x] `tick` ticks only a criterion whose test ran and passed. A failed test, a test that does not exist and a skipped test stay open (test: loop.test.mjs)
+- [x] `lint` fails for a missing source, test, decision, link in the index, path in features or layout, and a bad log line. `stale` only warns (test: loop-wiki.test.mjs)
 
 The setup:
 
-- [ ] The filled templates of Full give a project that passes `lint`, its own check and `tools/check-setup.mjs`, and `next` prints a first step (test: full-setup.test.mjs)
-- [ ] The Full part has the steps to make the wiki, the rules for areas and the roadmap from the project and the owner's answers, and shows the owner the command, the limits and the possible cost before the first loop (test: full-setup.test.mjs)
+- [x] The filled templates of Full give a project that passes `lint`, its own check and `tools/check-setup.mjs`, and `next` prints a first step (test: full-setup.test.mjs)
+- [x] The Full part has the steps to make the wiki, the rules for areas and the roadmap from the project and the owner's answers, and shows the owner the command, the limits and the possible cost before the first loop (test: full-setup.test.mjs)
 
 The proof:
 

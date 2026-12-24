@@ -32,7 +32,8 @@ Do not create or change any other file until I approve your plan in step 3.
 
 ## 2. Answer the questions
 
-The agent looks at the project and changes nothing. Then it asks. For the invoice program, Maria could answer:
+The agent looks at the project and changes nothing. Then it asks. The first question is the size:
+[Small or Full](small-or-full.md). For the invoice program, Maria could answer:
 
 | Question | Maria's answer |
 | --- | --- |
