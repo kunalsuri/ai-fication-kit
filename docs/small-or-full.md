@@ -104,10 +104,13 @@ A loop without a person needs a good way to stop. It stops when:
 - all approved features are done and delivered,
 - a plan has a question for you. The agent writes the question in the plan and does not guess,
 - the number of rounds that you gave is used up,
-- two rounds change nothing, or the agent program fails two times,
-- you press Ctrl-C, or create the file named `STOP` in the folder `.agents`.
+- two rounds change nothing, the same step comes three times, or the agent program fails two times,
+- one session takes longer than the time limit (30 minutes, if you set no other),
+- the short first test session shows that the agent may not run commands,
+- you press Ctrl-C, or create the file named `STOP` in the folder `.agents`. The file takes effect between two sessions.
 
-It never works on your default branch, and it never merges.
+It never works on your default branch, and it never merges. It opens a pull request only if your project is on GitHub and the
+agent has its tool; otherwise it writes the text for you.
 
 ## Before you start a loop
 

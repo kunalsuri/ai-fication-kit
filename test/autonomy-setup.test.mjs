@@ -151,7 +151,7 @@ test('starter.md has the templates for the program, the hook, the settings, the 
   assert.deepEqual(templateFaults(STARTER), []);
   failsOn(templateFaults, [
     ['### `.githooks/pre-push`', '### the hook'],
-    ['Bash(git push -u origin HEAD)', 'Bash(git push:*)'],
+    ['"Bash(git push -u origin HEAD)"', '"Bash(git push:*)"'],
     ['orient.py\\"', 'other.py\\"'],
     ['"non_fast_forward"', '"other"'],
     ['15368', '1'],

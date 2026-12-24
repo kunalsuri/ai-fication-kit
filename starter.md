@@ -181,7 +181,7 @@ Say how to answer: "Approved", or what to change.
 ### Step 4. Create the files
 
 **If there is no Git repository,** start it now, only after the owner says yes. Put the files that must stay out, and folders that a
-tool can make again, into `.gitignore`. In each project, also add to it the lines `__pycache__/` and `.agents/STOP`. A password in a source file goes out of the file first, as the owner said. Set the name and
+tool can make again, into `.gitignore`. In each project, also add to it the lines `__pycache__/`, `.agents/STOP` and `.agents/tmp/`. A password in a source file goes out of the file first, as the owner said. Set the name and
 the email address for this project only. Then make the first commit, without this file. In an empty folder, this commit has the README.
 
 Work on a new branch named `agent-setup`.
@@ -217,7 +217,8 @@ Then use the templates at the end of this file:
 If your home is not `docs/dev/`, change that path in every file. If the project already has its own place for decisions, keep
 its form and add the lines `Test:` and `Proof:` from the template. Write the three paths into `.agents/project.json`. Then the
 plans go into a folder `specs` beside that place:
-`docs/specs/` for `docs/adr/`, or `specs/` for `DECISIONS.md`. The backlog goes beside that folder. If `docs/` is published, use `dev-notes/specs/`. Take only the rule test for your language. For another language, write
+`docs/specs/` for `docs/adr/`, or `specs/` for `DECISIONS.md`. The backlog goes beside that folder. If `docs/` is published, use `dev-notes/specs/`.
+For Full, such a project keeps its own decisions where they are, and the rest goes into one folder: see "With Step 4" there. Take only the rule test for your language. For another language, write
 the same thing with the project's own test tool.
 
 Replace each `[[FILL: ...]]` with a fact from step 1 or step 2. Do not guess. Keep the rest of the text. Then search the new
@@ -225,7 +226,8 @@ files for `[[FILL`: only the spec template may still contain it.
 
 **Take each program from this file with a command,** and do not type it again from memory. A program has no place to fill: its
 facts are in `.agents/project.json`. In that file, `agent` is an empty list for Small. If only `python` or `py -3` works here,
-write it in place of `python3` in the new pages and settings.
+write it in place of `python3` in the new pages, settings and the list of `agent`. The CI file keeps `python3`, and the `check` line must work in CI
+too.
 
 ```sh
 python3 -c "
@@ -547,12 +549,29 @@ jobs:
 The facts of the project that the programs need. It is the only file of the programs with places to fill.
 
 - `main` is the name of the default branch.
-- `check` is one line for the shell that runs all tests and lint. Join more than one step with `&&`. Write it as JSON text: put `\"`
-  for a quote.
-- `one_test` runs one test by name. Each word of the command is one JSON text, and `{name}` stands for the name, for example
-  `"node", "--test", "--test-name-pattern={name}"`.
-- `agent` is for Full only: the command that starts one agent session, with `{prompt}` for its text, for example
-  `"claude", "-p", "{prompt}", "--permission-mode", "acceptEdits"`. For Small, leave the list empty.
+- `check` is one line for the shell that runs all tests and lint of the project, and nothing else: in Full, `check.py` runs the
+  wiki lint itself. Join more than one step with `&&`. Write it as JSON text: put `\"` for a quote. CI runs the same line, so it
+  must work there: keep `python3`, and do not use a command that only the owner's computer has.
+- `one_test` runs one test by name. Each word of the command is one JSON text, and `{name}` stands for the name. The output must
+  show the name of the test, or no box is ticked:
+  - Node: `"node", "--test", "--test-name-pattern={name}"`
+  - unittest: `python3 -m unittest discover -s tests -v -k {name}`
+  - pytest: `pytest -v -k {name}`
+- `agent` is for Full only: the command that starts one agent session, with `{prompt}` for its text. For Small, leave the list
+  empty.
+- Two keys may be added. `records` is the folder of the index, the wiki and the roadmap (default: the folder that holds the
+  plans). `minutes` is the time limit of one session (default 30).
+
+A session without a person cannot answer a question about permission, and Claude Code may ignore `.claude/settings.json` in a
+folder that nobody has trusted. So the command of `agent` carries its own list. For Claude Code, with the test command of a Node
+project at the end (write your own):
+
+```json
+"agent": [
+  "claude", "-p", "{prompt}", "--permission-mode", "acceptEdits", "--allowedTools",
+  "Bash(python3 .agents/tools/wiki.py:*),Bash(python3 .agents/tools/check.py:*),Bash(python3 .agents/tools/orient.py:*),Bash(python3 .agents/tools/loop.py next),Bash(python3 .agents/tools/loop.py ready),Bash(python3 .agents/tools/loop.py delivered),Bash(git status:*),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git add:*),Bash(git commit:*),Bash(git mv:*),Bash(git rm:*),Bash(git push -u origin HEAD),Bash(node --test:*)"
+]
+```
 
 If your decisions, plans or backlog are in another place, change the last three lines. `decisions` can be a file or a folder.
 
@@ -673,7 +692,7 @@ def open_backlog() -> list:
 
 def history() -> list:
     """The last lines of the log, else the last commits."""
-    log = [l for l in wiki.read(f"{wiki.dev()}/log.md").splitlines() if l.startswith("- [")]
+    log = [l for l in wiki.read(wiki.record("log.md")).splitlines() if l.startswith("- [")]
     if log:
         return [f"log: {l[2:]}" for l in log[-3:]]
     commits = wiki.git_or("", "log", "-3", "--format=  %h %s")
@@ -703,7 +722,7 @@ def changed() -> list:
 
 
 def wiki_state() -> list:
-    if not (wiki.ROOT / wiki.dev() / "wiki").is_dir():
+    if not (wiki.ROOT / wiki.record("wiki")).is_dir():
         return []
     return [f"wiki: {len(wiki.lint())} lint problem(s), {len(wiki.stale())} page(s) older than their code"]
 
@@ -754,6 +773,7 @@ A wiki page is docs/dev/wiki/<name>.md with this front matter:
   ---
 
 The facts of the project (commands, branch, folders) are in .agents/project.json. The other programs use this file.
+The wiki and the other records are in "records" of that file, or else in the folder that holds the plans.
 """
 from __future__ import annotations
 
@@ -772,13 +792,17 @@ for _name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX"):  # a 
 os.environ["PYTHONDONTWRITEBYTECODE"] = "1"  # no old compiled code, and no __pycache__ in the project
 
 DEFAULTS = {"main": "main", "check": "", "one_test": [], "agent": [], "decisions": "docs/dev/decisions.md",
-            "specs": "docs/dev/specs", "backlog": "docs/dev/backlog.md"}
+            "specs": "docs/dev/specs", "backlog": "docs/dev/backlog.md",
+            "records": "", "minutes": 30}
 STATUSES = ("draft", "approved", "blocked", "done")
 SHA = re.compile(r"^[0-9a-f]{7,64}$")
 DECISION = re.compile(r"(?m)^## (D-\d+): (.+)$")
 LINK = re.compile(r"\]\(([^)\s#]+)(?:#[^)]*)?\)")
 LOG_LINE = re.compile(r"^- \[\d{4}-\d{2}-\d{2}\] [a-z-]+ \| \S")
-CRITERION = re.compile(r"^(\s*- \[)([ xX])\] (.*?)(?:\s*\(test: (.+)\))?\s*$")
+CRITERION = re.compile(r"^(\s*)- \[([ xX])\] (.*)$")
+# The words and signs with which test tools say that a test did not run, or that it failed as expected.
+NOT_RUN = re.compile(r"#\s*(?i:skip|todo)\b|\.\.\.\s*(?:skipped|expected failure|unexpected success|ignored)\b"
+                     r"|\b(?:SKIPPED|XFAIL|XPASS)\b|--- SKIP:|\((?i:skipped)\b|\[(?i:skipped|todo)\]|^\s*[↓○✎﹣□]\s")
 PATH_TOKEN = re.compile(r"[\w.-]+(?:/[\w.-]+)*")
 SOURCE = re.compile(r"\.(c|cpp|cs|go|h|java|js|jsx|kt|mjs|cjs|php|py|rb|rs|sh|swift|ts|tsx)$")
 
@@ -800,8 +824,12 @@ def config() -> dict:
 
 
 def dev() -> str:
-    """The folder of the records: the folder that holds the plans."""
-    return Path(config()["specs"]).parent.as_posix()
+    """The folder of the records: "records", or else the folder that holds the plans."""
+    return Path(config()["records"] or Path(config()["specs"]).parent).as_posix()
+
+
+def record(name: str) -> str:
+    return (Path(dev()) / name).as_posix()
 
 
 def git(*args: str) -> str:
@@ -833,13 +861,50 @@ def plan_status(text: str) -> tuple:
 
 
 def criteria(text: str) -> list:
-    """The checkbox lines of a plan: line number, checked, text, test name (None: no test)."""
-    found = []
-    for n, line in enumerate(text.splitlines()):
+    """The checkbox lines of a plan: line number, checked, text, test name (None: no test). A criterion can go on
+    in the next lines, when they are indented more."""
+    lines, found = text.splitlines(), []
+    for n, line in enumerate(lines):
         m = CRITERION.match(line)
-        if m:
-            found.append({"line": n, "checked": m.group(2) != " ", "text": m.group(3), "test": m.group(4)})
+        if not m:
+            continue
+        body = m.group(3).strip()
+        for more in lines[n + 1:]:
+            deeper = len(more) - len(more.lstrip()) > len(m.group(1))
+            if not more.strip() or not deeper or re.match(r"\s*([-*+]|\d+\.) ", more):
+                break
+            body += " " + more.strip()
+        test = re.search(r"\s*\(test: (.+)\)\s*$", body)
+        name = test.group(1).strip() if test else None
+        if name and name.count("`") == 2 and name[0] == name[-1] == "`":
+            name = name[1:-1].strip()
+        found.append({"line": n, "checked": m.group(2) != " ", "text": body[:test.start()] if test else body, "test": name})
     return found
+
+
+def owner_reads(criterion: dict) -> bool:
+    return criterion["text"].lower().endswith("(owner reads)")
+
+
+def reviewed(text: str) -> bool:
+    """A line "Review: passed ..." that does not say "not passed"."""
+    return any(re.match(r"(?i)review:[ \t]*passed\b", line) and "not passed" not in line.lower()
+               for line in text.splitlines())
+
+
+def untested(text: str) -> bool:
+    """A criterion with a test is still open."""
+    return any(c["test"] and not c["checked"] for c in criteria(text))
+
+
+def main_missing() -> str:
+    """Why the default branch of the project cannot be found, or empty."""
+    main = config()["main"]
+    refs = (f"refs/heads/{main}", f"refs/remotes/origin/{main}")
+    if not git_or("", "rev-parse", "-q", "--verify", "HEAD") or any(git_or("", "rev-parse", "-q", "--verify", r)
+                                                                   for r in refs):
+        return ""
+    return f'there is no branch "{main}" here or on origin. Correct "main" in .agents/project.json'
 
 
 # Decisions, backlog, wiki pages
@@ -895,7 +960,7 @@ def front_matter(text: str) -> tuple:
 
 def pages() -> list:
     out = []
-    for path in sorted((ROOT / dev() / "wiki").glob("*.md")):
+    for path in sorted((ROOT / record("wiki")).glob("*.md")):
         if path.name == "README.md":
             continue
         rel = path.relative_to(ROOT).as_posix()
@@ -925,13 +990,15 @@ def links(page_rel: str, text: str) -> list:
 # lint
 
 def is_full() -> bool:
-    """A Full setup has a loop or a wiki. A Small setup has only decisions, plans and a backlog."""
-    return bool(config()["agent"]) or any((ROOT / dev() / name).exists() for name in ("index.md", "wiki", "roadmap.md"))
+    """A Full setup has the loop, or a command that starts an agent."""
+    return (ROOT / ".agents/tools/loop.py").is_file() or bool(config()["agent"])
 
 
 def lint_records() -> list:
-    """The checks for every size: the forms of the decisions, the backlog and the plans."""
-    problems = []
+    """The checks for every size: the default branch and the forms of the decisions, the backlog and the plans."""
+    # CI can have one commit only, on no branch: then the default branch cannot be looked for.
+    here = git_or("", "symbolic-ref", "-q", "HEAD") and git_or("", "rev-parse", "--is-shallow-repository") == "false"
+    problems = [main_missing()] if here and main_missing() else []
     ids = [d["id"] for d in decisions()]
     problems += [f"{config()['decisions']}: {i} is used two times" for i in sorted(set(ids)) if ids.count(i) > 1]
     seen = set()
@@ -943,8 +1010,17 @@ def lint_records() -> list:
             if len(row) < 2 or row[1] not in ("open", "doing", "done"):
                 problems.append(f"{config()['backlog']}: {row[0]}: use the status open, doing or done")
     for plan in plans():
-        if plan_status(read(plan))[0] not in STATUSES:
+        text = read(plan)
+        status = plan_status(text)[0]
+        if status not in STATUSES:
             problems.append(f"{plan}: unknown Status: use draft, approved, blocked or done")
+        elif status != "done":
+            problems += [f'{plan}: the criterion "{c["text"]}" has no (test: name) and no (owner reads)'
+                         for c in criteria(text) if not c["test"] and not owner_reads(c)]
+        elif untested(text):
+            problems.append(f"{plan}: Status is done, but a test is not ticked")
+        elif is_full() and not reviewed(text):
+            problems.append(f'{plan}: Status is done, but there is no "Review: passed"')
     return problems
 
 
@@ -961,13 +1037,12 @@ def lint() -> list:
     problems = lint_records()
     if not is_full():
         return problems
-    d = dev()
-    index_md, features, layout = f"{d}/index.md", f"{d}/features.md", f"{d}/layout.md"
-    log, roadmap = f"{d}/log.md", f"{d}/roadmap.md"
+    index_md, features, layout = record("index.md"), record("features.md"), record("layout.md")
+    log, roadmap = record("log.md"), record("roadmap.md")
     for rel in (index_md, features, layout, log, roadmap, config()["decisions"]):
         if not (ROOT / rel).exists():
             problems.append(f"{rel}: the file is missing")
-    for rel in (config()["specs"], f"{d}/wiki"):
+    for rel in (config()["specs"], record("wiki")):
         if not (ROOT / rel).is_dir():
             problems.append(f"{rel}: the folder is missing")
     known = {x["id"] for x in decisions()}
@@ -990,10 +1065,10 @@ def lint() -> list:
             problems.append(f"{where}: checked_at is not a commit id")
         if where not in index:
             problems.append(f"{where} is not linked from {index_md}")
-    for path in sorted((ROOT / d).rglob("*.md")):
-        rel = path.relative_to(ROOT).as_posix()
-        skip = rel == index_md or rel.startswith((f"{d}/wiki/", config()["specs"] + "/"))
-        if not skip and rel not in index:
+    # Only the known records: other files in that folder are the project's own.
+    for name in ("README", "decisions", "backlog", "features", "roadmap", "layout", "log"):
+        rel = record(f"{name}.md")
+        if (ROOT / rel).is_file() and rel not in index:
             problems.append(f"{rel} is not linked from {index_md}")
     for row in table(read(roadmap)):
         if len(row) > 2 and row[2].split(",")[0].lower() not in ("idea", "approved", "done"):
@@ -1010,7 +1085,7 @@ def lint() -> list:
 
 def notes() -> list:
     """Source files that the file map does not name. A note does not fail. A folder in the map ends with /."""
-    layout = f"{dev()}/layout.md"
+    layout = record("layout.md")
     if not (ROOT / layout).is_file():
         return []
     named = [p[2:] if p.startswith("./") else p for p in covered_paths(layout)]
@@ -1133,43 +1208,51 @@ def format_about(found: dict) -> str:
 
 # spec --write
 
-def ran(output: str, name: str) -> bool:
-    """True when a line of a test run names the test NAME, and no such line says skip or todo."""
+def ran(output: str, name: str) -> str:
+    """What the output of a test run says about the test NAME: "pass", "skip" or "absent"."""
     passed = skipped = False
-    for line in re.sub(r"\x1b\[[0-9;]*m", "", output).splitlines():
+    lines = re.sub(r"\x1b\[[0-9;]*m", "", output).splitlines()
+    for line, after in zip(lines, lines[1:] + [""]):
         if line.startswith(("> ", "$ ")):  # a tool that shows its own command shows the name, too
             continue
         for text in (line, line.replace("\\#", "#")):  # some tools write # as \#
             at = re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text)
             if at:
-                rest = (text[:at.start()] + " " + text[at.end():]).lower()
-                if re.search(r"(?<![a-z_/.-])(skip|skipped|todo)(?![a-z_/.-])", rest):
+                rest = text[:at.start()] + " " + text[at.end():]
+                # unittest puts the result of a test with a docstring on the next line.
+                if re.match(r"\S+ \([\w.]+\)\s*$", text):
+                    rest += " " + after
+                if NOT_RUN.search(rest):
                     skipped = True
                 else:
                     passed = True
                 break
-    return passed and not skipped
+    return "skip" if skipped else "pass" if passed else "absent"
 
 
-def run_test(name: str) -> str:
-    """Run one test by name: "pass", "FAIL" or "did not run". A tool that matched nothing did not run it.
+def run_test(name: str) -> tuple:
+    """Run one test by name: ("pass", "FAIL" or "did not run", why). A tool that matched nothing did not run it.
     Many tools read the name as a pattern, so give tests simple names."""
     command = [part.replace("{name}", name) for part in config()["one_test"]]
     if not command:
-        return "did not run"
+        return "did not run", ' (no "one_test" in .agents/project.json)'
     command[0] = shutil.which(command[0]) or command[0]  # Windows: find npm.cmd and the like
     try:
         done = subprocess.run(command, cwd=ROOT, stdin=subprocess.DEVNULL, capture_output=True,
                               encoding="utf-8", errors="replace", timeout=600)
-    except (OSError, subprocess.SubprocessError):
-        return "did not run"
+    except (OSError, subprocess.SubprocessError) as error:
+        return "did not run", f" ({error})"
     if done.returncode != 0:
-        return "FAIL"
-    return "pass" if ran(done.stdout + "\n" + done.stderr, name) else "did not run"
+        return "FAIL", ""
+    found = ran(done.stdout + "\n" + done.stderr, name)
+    if found == "absent":
+        return "did not run", (" (exit 0, but its name is not in the output: does one_test print names, "
+                               "for example with -v?)")
+    return ("pass" if found == "pass" else "did not run"), ""
 
 
 def check_spec(spec: Path, write: bool = False) -> list:
-    """Run each test of a plan once: [(name, result)]. With write, tick what passes and untick what does not.
+    """Run each test of a plan once: [(name, result, why)]. With write, tick what passes and untick what does not.
     The owner ticks the boxes that have no test."""
     original = spec.read_bytes()
     lines = original.decode("utf-8").splitlines(keepends=True)
@@ -1181,8 +1264,8 @@ def check_spec(spec: Path, write: bool = False) -> list:
         if name not in results:
             results[name] = run_test(name)
         line = lines[c["line"]]
-        box = len(CRITERION.match(line.rstrip("\r\n")).group(1))  # the place of the mark inside "- [ ]"
-        lines[c["line"]] = line[:box] + ("x" if results[name] == "pass" else " ") + line[box + 1:]
+        box = re.match(r"\s*- \[", line).end()  # the place of the mark inside "- [ ]"
+        lines[c["line"]] = line[:box] + ("x" if results[name][0] == "pass" else " ") + line[box + 1:]
     new = "".join(lines).encode("utf-8")
     if write and new != original:
         if spec.read_bytes() != original:
@@ -1190,7 +1273,7 @@ def check_spec(spec: Path, write: bool = False) -> list:
         temp = spec.with_name(spec.name + ".new")
         temp.write_bytes(new)
         os.replace(temp, spec)
-    return list(results.items())
+    return [(name, *result) for name, result in results.items()]
 
 
 def find_plan(name: str):
@@ -1229,14 +1312,14 @@ def main(argv=None) -> int:
             print(f"no such plan: {args.path}", file=sys.stderr)
             return 2
         results = check_spec(path, write=args.write)
-        for name, result in results:
-            print(f"{result}  {name}")
+        for name, result, why in results:
+            print(f"{result}  {name}{why}")
         for c in criteria(path.read_text(encoding="utf-8")):
             if not c["test"] and not c["checked"]:
                 print(f"no test named  {c['text']}")
         if not results:
             print("No criterion names a test: write `(test: name of the test)` at the end of a line.")
-        return 0 if results and all(result == "pass" for _, result in results) else 1
+        return 0 if results and all(result == "pass" for _, result, _ in results) else 1
     return 0
 
 
@@ -1252,7 +1335,8 @@ The check of the project, and the push gate.
 #!/usr/bin/env python3
 """Run the check of the project, and stop a push of code that did not pass. Standard library only.
 
-  python3 .agents/tools/check.py          run all tests and lint ("check" in .agents/project.json)
+  python3 .agents/tools/check.py          run all tests and lint ("check" in .agents/project.json),
+                                          and in a Full project also the wiki lint
   python3 .agents/tools/check.py gate     for the Git hook before a push
 
 A pass on a commit with no uncommitted file is recorded in the Git folder. Git does not commit the record.
@@ -1298,6 +1382,9 @@ def check() -> int:
         code = code if code > 0 else 128 - code
         print(f"check: FAILED (exit code {code})")
         return code
+    if wiki.is_full() and wiki.main(["lint"]) != 0:
+        print("check: FAILED (the wiki lint)")
+        return 1
     after = clean_tree()
     if before and before == after:
         with open(record(), "a", encoding="utf-8", newline="\n") as file:
@@ -1429,9 +1516,9 @@ description: The checklist before you say "done". Use it before a push, a pull r
 1. **Look at the change** with `git status` and `git diff`: no stray files, no passwords or keys, nothing outside the task.
 2. **Review.** A session that did not write the change uses [the review skill](../review/SKILL.md). Each real finding gets a
    test that fails first, then a correction. If no other session is possible, write "Review: not run".
-3. **Records.** Add a Progress line to the spec. When each criterion is ticked, set its status to done. Add a row to
+3. **Records.** Add a Progress line to the spec. When each criterion is ticked, set its status to done. Add an `open` row to
    `docs/dev/backlog.md` for each problem that you saw and did not correct, and set finished rows to `done`. A new fact from
-   the owner is a proposal for `docs/dev/decisions.md`.
+   the owner is a proposal for `docs/dev/decisions.md`: only the owner adds decisions.
 4. **Commit** on your branch.
 5. **Check:** `python3 .agents/tools/check.py`. If it fails, correct the code, commit and run it again.
 6. **Push** your branch and open a pull request. Without a remote, tell the owner how to look at the branch and merge it.
@@ -1453,7 +1540,8 @@ description: Review a change that you did not write. Use it when you are asked t
 # Review a change
 
 1. **Read only the spec** or the request. Ignore what the writer says is already fine.
-2. **Write one check** of the main behaviour in a temporary folder and run it, before you see the code.
+2. **Write one check** of the main behaviour as a file in the ignored folder `.agents/tmp/`, and run it with the project's test
+   command, before you see the code. Delete the file after.
 3. **Read the diff** against the default branch and the code around it.
 4. **Test the tests.** For each ticked criterion, ask: does its test prove this sentence, and can fail? Break the code in one
    place, see the test fail, and undo the break.
@@ -1462,7 +1550,7 @@ description: Review a change that you did not write. Use it when you are asked t
 7. **Report** each finding: blocking or not, file, what goes wrong with which input, and how you know. Say what you did not
    check. If you found nothing, say that.
 
-Change no file of the project.
+Change no file of the project. In the loop you may edit the plan, and nothing else.
 ```
 
 ### `docs/dev/backlog.md`
@@ -1472,8 +1560,8 @@ Start it empty, or with the problems that you found in step 1.
 ```markdown
 # Backlog
 
-Open problems and ideas, one row for each. An agent may add a row for a problem that it saw and did not correct. The owner
-decides which rows are done next.
+Open problems and ideas, one row for each. An agent may add an `open` row for a problem that it saw and did not correct. Only
+the owner decides which rows are done next.
 
 IDs are `B-nn`, counted up from 1 with two digits, and never used again. Status: `open`, `doing` or `done`. Where: a file and a function or a
 heading, not a line number.
@@ -1570,8 +1658,8 @@ approval of its plan.
 - Each extra file from the table below, and why.
 - The roadmap table, with the status of each row.
 - The exact command of the loop, and the agent command in `.agents/project.json` with its options.
-- What an agent may then do without a person: the commands in the settings, and the options of the agent command. Recommend a
-  container or a cloud session, without passwords and without access to production.
+- What an agent may then do without a person: show each entry of the list after `--allowedTools`. The owner approves this list.
+  Recommend a container or a cloud session, without passwords and without access to production.
 - The cost: each round is a paid agent session, and nobody can say the cost before. A budget option of the agent helps:
   `claude -p` has `--max-budget-usd` (seen in `claude --help` of version 2.1.358).
 
@@ -1579,12 +1667,15 @@ approval of its plan.
 
 - Use the templates below. `docs/dev/specs/TEMPLATE.md` replaces the one of Small: a Full plan also has `Review: not yet`,
   "Technical approach", "Tried and failed" and "For the owner". Take `loop.py` with the same command as the other programs.
-- In `.agents/project.json`, fill `agent`: the command that starts one agent session, as a list, with `{prompt}` in the place of
-  the text, for example `["claude", "-p", "{prompt}", "--permission-mode", "acceptEdits"]`.
-- In the same file, set `check` to the check command of Small `&& python3 .agents/tools/wiki.py lint`.
-- In `.claude/settings.json`, add to `allow`: `Bash(python3 .agents/tools/loop.py next)`,
-  `Bash(python3 .agents/tools/loop.py delivered)` and the command for one test. Do **not** add `run`: an agent session must not
-  start a loop.
+- In `.agents/project.json`, fill `agent` with the list that the owner approved. The section of that file has the complete command
+  for Claude Code. Another agent needs its own way to allow the same commands. `check` holds only the project's own command.
+- If the project has its own decisions, for example in `docs/adr/` or `DECISIONS.md`, add `"records": "docs/dev"` to the same
+  file (`dev-notes` if `docs/` is published), and set `specs` and `backlog` into that folder. `decisions` stays where it is.
+  Correct the paths in `index.md` and `AGENTS.md`.
+- Add `.agents/tmp/` to `.gitignore`: a review writes its own check there.
+- `.claude/settings.json` is for sessions with a person. Add to its `allow`: `Bash(python3 .agents/tools/loop.py next)`,
+  `Bash(python3 .agents/tools/loop.py delivered)`, the command for one test, and `Bash(gh pr create --draft:*)` only if the
+  owner uses GitHub (add that to the list of `agent` too). Do **not** add `run`: an agent session must not start a loop.
 - Write each wiki page from code that you read. Set `checked_at` to the commit that you read (`git rev-parse --short HEAD`).
 - Write one file of rules for each area from Step 1, only with rules that the code, the tests or the owner show.
 - Add to `AGENTS.md` the rows and the part from "Lines to add to AGENTS.md" below.
@@ -1593,12 +1684,20 @@ approval of its plan.
 
 1. `python3 .agents/tools/wiki.py lint` must pass. Change one source path in a wiki page to a path that does not exist. `lint` must now fail
    and name it. Undo the change and run `lint` again.
-2. `python3 .agents/tools/loop.py next` must print the first step of the work, for example `PLAN <feature>`. Do not do that step.
+2. Prove one tick. Write a throwaway plan in the folder of the plans, with one criterion that names a test that exists. Run
+   `python3 .agents/tools/wiki.py spec <plan> --write`: it must tick the box. Then delete the plan. Do not commit it.
+3. `python3 .agents/tools/loop.py next` must print the first step of the work, for example `PLAN <feature>`. Do not do that step.
+4. Do not run `loop.py ready`: it starts a paid session.
 
 **With Step 8, Report.** Also tell the owner:
 
 - How to start the loop. It never runs on the default branch: `git switch -c work/<name>`, then `python3 .agents/tools/loop.py run 3`.
-- How to stop it: press Ctrl-C, or create the file `.agents/STOP`. Delete that file before the next start.
+- How to stop it: press Ctrl-C, or create the file `.agents/STOP`. The file takes effect between two sessions. Delete it before
+  the next start.
+- The loop first starts a short test session, which runs `loop.py ready`. If the agent may not run commands, the loop stops with
+  exit code 9 before it spends more.
+- With Claude Code, open it one time in the project folder and accept the trust question. Otherwise sessions with you may
+  ignore the list in `.claude/settings.json`. The loop does not depend on that file.
 - Where the log of the loop is: in the Git folder. The loop says the path.
 - What `OWNER` means: the loop has a question. Answer it, set the plan back to
   `Status: approved`, commit and start the loop again.
@@ -1669,7 +1768,8 @@ If you must ask, nobody answers: set `Status: blocked <question>` in the plan, c
 
 1. A page that is old is a warning. A page that is broken is a failure.
 2. Each fact has one home. Link to it, do not copy it.
-3. During the work, write in `docs/dev/` only the plan. The rest of `docs/dev/` is written in FINISH.
+3. In BUILD, write in `docs/dev/` only the plan. The rest is written in FINISH. One exception: when a renamed or deleted file
+   breaks the lint, correct that path in the pages at once.
 4. See each new test fail one time, for the right reason.
 5. Point to a function or a heading, not to a line number.
 ```
@@ -1696,9 +1796,11 @@ A new session knows nothing of the last one. This folder stays. Keep it short. R
 ## Procedure
 
 1. **Read first:** `index.md`. Before you edit a file: `python3 .agents/tools/wiki.py about <file>`.
-2. **While you work,** write here only in your plan.
+2. **While you work,** write here only in your plan. One exception: when a renamed or deleted file breaks the lint, correct that
+   path in the pages.
 3. **At the end,** follow the [ledger pass](../../.agents/skills/ledger-pass/SKILL.md).
-4. Only the owner approves a roadmap row, a decision or a backlog row that a pass proposes.
+4. An agent may add an `open` backlog row for a problem that it saw. Only the owner decides what is done next, approves a roadmap
+   row and adds a decision.
 
 `python3 .agents/tools/wiki.py lint` finds broken pages and fails. `wiki.py stale` finds old pages and only warns.
 `wiki.py graph` shows the links of each page.
@@ -1882,19 +1984,31 @@ The program that starts one new agent session for each step.
   python3 .agents/tools/loop.py next           print the next step, exactly one line
   python3 .agents/tools/loop.py run [rounds]   do the steps, 20 rounds if you give no number
   python3 .agents/tools/loop.py delivered      record that the last commit is delivered
+  python3 .agents/tools/loop.py ready          the answer of an agent to the first short test of "run"
 
 The state is in files and in Git, not in a session, so a new session can always go on.
 To stop the loop: press Ctrl-C, or make the file .agents/STOP (it stops before the next round).
-The command that starts an agent is "agent" in .agents/project.json. Standard library only.
+The command that starts an agent is "agent" in .agents/project.json. One session gets "minutes" (30) of that file.
+Before the first round, one short session shows that the agent can run commands without a person.
+
+Exit codes of run:
+  0 done            4 the limit of rounds           7 the file .agents/STOP
+  2 cannot run      5 no change in two rounds       8 the same step came 3 times
+  3 your answer     6 the agent failed two times    9 the agent cannot run commands
+  130 you stopped it
+Standard library only.
 """
 from __future__ import annotations
 
 import hashlib
+import json
+import os
 import re
 import shutil
 import signal
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 
 sys.dont_write_bytecode = True
@@ -1905,15 +2019,22 @@ PROMPT = ("Read AGENTS.md. You are one round of a loop, and no person is there. 
           "Use the skill .agents/skills/loop/SKILL.md. Do only this step, then stop: ")
 
 
+class Stop(Exception):
+    def __init__(self, code: int, reason: str):
+        self.code, self.reason = code, reason
+
+
 def plan_step(plan: str):
     """(rank, step) for one plan, or None. A small rank goes first. A plan in work goes before a new one."""
     text = wiki.read(plan)
     status, question = wiki.plan_status(text)
     rows = wiki.criteria(text)
     new = 0 if any(c["checked"] for c in rows) else 1
-    todo = next((c for c in rows if not c["checked"] and not c["text"].endswith("(owner reads)")), None)
+    todo = next((c for c in rows if not c["checked"] and not wiki.owner_reads(c)), None)
     if status == "done":
-        return None
+        if not wiki.untested(text) and wiki.reviewed(text):
+            return None
+        status = "approved"  # "done" without its tests or its review is not done
     if status == "blocked":
         return 60, f"OWNER {plan}: {question or 'it is blocked and has no question'}"
     if status == "draft":
@@ -1925,31 +2046,42 @@ def plan_step(plan: str):
     if todo:
         test = f" (test: {todo['test']})" if todo["test"] else ""
         return 10 + new, f"BUILD {plan}: {todo['text']}{test}"
-    if not re.search(r"(?m)^Review:[ \t]*passed[ \t]*([.,;(].*)?$", text):
+    if not wiki.reviewed(text):
         return 20 + new, f"REVIEW {plan}"
     return 30 + new, f"FINISH {plan}"
 
 
+def same_name(text: str) -> str:
+    return "".join(c for c in text.lower() if c.isalnum())
+
+
 def roadmap_steps() -> list:
-    """Read the table "| Feature | What the user gets | Status | Plan |"."""
+    """Read the table "| Feature | What the user gets | Status | Plan |". A row has a plan when the file of the Plan
+    cell exists, or when a plan has the title "# Spec: <feature>"."""
+    found = (re.search(r"(?m)^# Spec:(.*)$", wiki.read(plan)) for plan in wiki.plans())
+    titles = {same_name(m.group(1)) for m in found if m} - {""}
     out, on = [], False
-    for line in wiki.read(f"{wiki.dev()}/roadmap.md").splitlines():
+    for line in wiki.read(wiki.record("roadmap.md")).splitlines():
         line = line.strip()
         if not line.startswith("|"):
             on = False
             continue
         cells = [c.strip(" \t`").replace("\\|", "|") for c in re.split(r"(?<!\\)\|", line[1:].rstrip("|"))]
         cells += [""] * (4 - len(cells))
-        feature, _, status, file = cells[:4]
+        feature, _, status, cell = cells[:4]
         if feature == "Feature" and status == "Status":
             on = True
             continue
         if not on or not feature or re.fullmatch(r":*-+:*", status):
             continue
         word = re.match(r"[A-Za-z]*", status).group().lower()
-        file = file.rsplit("/", 1)[-1]
+        link = re.search(r"\]\(([^)\s#]+)", cell)  # a Markdown link, or a path or name
+        file = (link.group(1) if link else cell).strip(" `").rsplit("/", 1)[-1]
+        if file not in ("", "-"):
+            file = file if file.endswith(".md") else f"{file}.md"
         if word == "approved":
-            if file in ("", "-") or not (wiki.ROOT / wiki.config()["specs"] / file).is_file():
+            has = (wiki.ROOT / wiki.config()["specs"] / file).is_file() or same_name(feature) in titles
+            if not has:
                 out.append((40, f"PLAN {feature}"))
         elif word == "idea":
             out.append((61, f"OWNER the roadmap has an idea that waits for your approval: {feature}"))
@@ -1962,33 +2094,52 @@ def git_file(name: str):
     return wiki.ROOT / wiki.git("rev-parse", "--git-path", name)
 
 
+def uncommitted() -> bool:
+    lines = wiki.git_or("", "status", "--porcelain", "--untracked-files=all").splitlines()
+    return any(line[3:] != ".agents/STOP" for line in lines)
+
+
 def to_deliver() -> bool:
-    """The branch has commits that the default branch does not have, and they are not delivered."""
+    """The branch has commits that the default branch (here or on origin) does not have, and they are not delivered."""
     main = wiki.config()["main"]
-    for base in (main, f"origin/{main}"):
-        if not wiki.git_or("", "rev-parse", "-q", "--verify", base):
-            continue
-        if wiki.git_or("0", "rev-list", "--count", f"{base}..HEAD") == "0":
-            return False
-        record = git_file("agent-delivered")
-        done = record.read_text(encoding="utf-8").strip() if record.is_file() else ""
-        return done != wiki.git("rev-parse", "HEAD")
-    return False
+    refs = [ref for ref in (f"refs/heads/{main}", f"refs/remotes/origin/{main}")
+            if wiki.git_or("", "rev-parse", "-q", "--verify", ref)]
+    if not refs or wiki.git_or("0", "rev-list", "--count", "HEAD", "--not", *refs) == "0":
+        return False
+    record = git_file("agent-delivered")
+    done = record.read_text(encoding="utf-8").strip() if record.is_file() else ""
+    return done != wiki.git("rev-parse", "HEAD")
 
 
 def next_line() -> str:
-    """Work goes first, then the delivery, then the questions for the owner."""
+    """Work goes first, then a commit, then the delivery, then the questions for the owner."""
+    if wiki.main_missing():
+        raise Stop(2, wiki.main_missing())
     steps = [s for s in map(plan_step, wiki.plans()) if s] + roadmap_steps()
     best = min(steps, key=lambda s: s[0], default=None)
     if best and best[0] < 50:
         return best[1]
+    if uncommitted():
+        return "COMMIT the files that are not committed"
     if to_deliver():
-        return "DELIVER"
+        waiting = [p for p in wiki.plans() if wiki.plan_status(wiki.read(p))[0] in ("blocked", "draft")]
+        return "DELIVER" + (f" (not finished: {', '.join(waiting)})" if waiting else "")
     return best[1] if best else "DONE"
+
+
+def for_the_owner() -> None:
+    """The criteria that no test can show: the owner reads and ticks them."""
+    for plan in wiki.plans():
+        for c in wiki.criteria(wiki.read(plan)):
+            if not c["checked"] and wiki.owner_reads(c):
+                print(f"for you to check: {plan}: {c['text'][:-len('(owner reads)')].strip()}")
 
 
 def delivered() -> int:
     tree = wiki.git_or("", "rev-parse", "-q", "--verify", "HEAD^{tree}")
+    if uncommitted():
+        print("not recorded: some files are not committed.", file=sys.stderr)
+        return 1
     if not tree or not check.passed(tree):
         print("not recorded: the check did not pass on this commit. Run: python3 .agents/tools/check.py",
               file=sys.stderr)
@@ -1997,55 +2148,128 @@ def delivered() -> int:
     return 0
 
 
+def agent_mark() -> str:
+    """A short value for the agent command of the project."""
+    return hashlib.sha256(json.dumps(wiki.config()["agent"]).encode("utf-8")).hexdigest()
+
+
+def is_ready() -> bool:
+    record = git_file("agent-ready")
+    return record.is_file() and record.read_text(encoding="utf-8").strip() == agent_mark()
+
+
+def ready() -> int:
+    git_file("agent-ready").write_bytes((agent_mark() + "\n").encode("utf-8"))
+    print("loop: ready, this agent can run commands.")
+    return 0
+
+
 def state() -> str:
     """A short value for all that a round can change."""
-    files = [f"{wiki.dev()}/roadmap.md", *wiki.plans()]
+    files = [wiki.record("roadmap.md"), *wiki.plans()]
     parts = [wiki.git_or("", "rev-parse", "HEAD"), wiki.git_or("", "status", "--porcelain", "--untracked-files=all"),
              *map(wiki.read, files), next_line()]
     return hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()
 
 
-def start_agent(step: str) -> int:
-    """Run the agent command of the project with the prompt, without input. Returns its exit code."""
-    command = [part.replace("{prompt}", PROMPT + step) for part in wiki.config()["agent"]]
+def end(process) -> None:
+    """End the agent and all programs that it started."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True)
+    else:
+        for name in (signal.SIGTERM, signal.SIGKILL):
+            try:
+                os.killpg(process.pid, name)
+                process.wait(5)
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+    process.wait()
+
+
+def start_agent(prompt: str) -> int:
+    """Run the agent command of the project with a prompt, without input, with a time limit. Returns its exit code."""
+    command = [part.replace("{prompt}", prompt) for part in wiki.config()["agent"]]
     command[0] = shutil.which(command[0]) or command[0]  # Windows: find claude.cmd and the like
+    # Its own process group, so that the loop can end the agent with all that it started.
+    group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+    minutes = float(wiki.config()["minutes"])
+    deadline = time.monotonic() + minutes * 60
     sys.stdout.flush()
     try:
-        return subprocess.run(command, cwd=wiki.ROOT, stdin=subprocess.DEVNULL).returncode
+        process = subprocess.Popen(command, cwd=wiki.ROOT, stdin=subprocess.DEVNULL, **group)
     except OSError as error:
         print(f"loop: cannot start the agent: {error}")
         return 127
+    try:
+        while process.poll() is None:
+            if time.monotonic() >= deadline:
+                print(f"loop: the agent session passed the time limit of {minutes:g} minutes and was ended")
+                end(process)
+                return 124
+            time.sleep(0.1)  # short waits, so that Ctrl-C is seen on each system
+    except BaseException:
+        end(process)
+        raise
+    return process.returncode
 
 
-class Stop(Exception):
-    def __init__(self, code: int, reason: str):
-        self.code, self.reason = code, reason
+def write_log(number: int, step: str, code: int) -> None:
+    now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    head = wiki.git_or("", "rev-parse", "--short", "HEAD")
+    with open(git_file("agent-loop.log"), "a", encoding="utf-8", newline="\n") as log:
+        log.write(f"{number}\t{step}\t{code}\t{head}\t{now}\n")
+
+
+def on_branch() -> None:
+    main = wiki.config()["main"]
+    if wiki.git_or("", "symbolic-ref", "-q", "--short", "HEAD") in ("", main):
+        raise Stop(2, f"the loop never runs on {main}. Make a branch: git switch -c work/<name>")
+
+
+def preflight() -> None:
+    """One short session: can the agent run a command without a person? Each new agent command is tested one time."""
+    print("loop: first a short test: can the agent run commands?")
+    python = "python3" if shutil.which("python3") else "python"
+    code = start_agent(f"Run exactly this command and then stop: {python} .agents/tools/loop.py ready")
+    write_log(0, "PREFLIGHT", code)
+    on_branch()
+    if not is_ready():
+        raise Stop(9, "the agent cannot run commands here without a person. Look at the allowed commands in "
+                      '"agent" in .agents/project.json')
 
 
 def rounds_of(maximum: int, done: list) -> None:
     """Do rounds until a reason to stop. done counts them."""
     same = failed = 0
+    seen = {}
     while True:
         if (wiki.ROOT / ".agents/STOP").exists():
             raise Stop(7, "the file .agents/STOP exists. Delete it to go on")
+        on_branch()
         step = next_line()
         if step.startswith("OWNER"):
             print(f"loop: the question for you: {step[6:]}")
             raise Stop(3, "OWNER, your answer is needed")
         if step == "DONE":
+            for_the_owner()
             raise Stop(0, "DONE, nothing is left")
         if done[0] >= maximum:
             raise Stop(4, f"the limit of {maximum} rounds")
+        seen[step] = seen.get(step, 0) + 1
+        if seen[step] == 3:
+            raise Stop(8, f"no progress: {step} came 3 times")
+        if done[0] == 0 and not is_ready():
+            preflight()
+        if step.startswith("DELIVER"):
+            for_the_owner()
         done[0] += 1
         print(f"loop: round {done[0]} of {maximum}: {step}")
         before = state()
-        code = start_agent(step)
-        now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-        head = wiki.git_or("", "rev-parse", "--short", "HEAD")
-        with open(git_file("agent-loop.log"), "a", encoding="utf-8", newline="\n") as log:
-            log.write(f"{done[0]}\t{step}\t{code}\t{head}\t{now}\n")
+        code = start_agent(PROMPT + step)
+        write_log(done[0], step, code)
         if code in (130, -signal.SIGINT):
             raise Stop(130, "you stopped it")
+        on_branch()
         failed = failed + 1 if code else 0
         if failed >= 2:
             raise Stop(6, f"the agent command failed two times in a row (exit code {code})")
@@ -2063,10 +2287,7 @@ def run(rounds: str) -> int:
     try:
         if not re.fullmatch(r"[0-9]+", rounds) or int(rounds) == 0:
             raise Stop(2, "rounds must be a number above 0")
-        main = wiki.config()["main"]
-        branch = wiki.git_or("", "symbolic-ref", "-q", "--short", "HEAD")
-        if branch in ("", main):
-            raise Stop(2, f"the loop never runs on {main}. Make a branch: git switch -c work/<name>")
+        on_branch()
         if not wiki.config()["agent"]:
             raise Stop(2, 'no "agent" command in .agents/project.json')
         folder = wiki.ROOT / wiki.git("rev-parse", "--git-common-dir") / "agent-loop.lock"
@@ -2091,13 +2312,19 @@ def run(rounds: str) -> int:
 def main(argv: list) -> int:
     wiki.utf8_output()
     if argv == ["next"]:
-        print(next_line())
+        try:
+            print(next_line())
+        except Stop as stop:
+            print(f"loop: {stop.reason}", file=sys.stderr)
+            return stop.code
         return 0
     if argv[:1] == ["run"] and len(argv) < 3:
         return run(argv[1] if argv[1:] else "20")
     if argv == ["delivered"]:
         return delivered()
-    print("usage: python3 .agents/tools/loop.py next | run [rounds] | delivered", file=sys.stderr)
+    if argv == ["ready"]:
+        return ready()
+    print("usage: python3 .agents/tools/loop.py next | run [rounds] | delivered | ready", file=sys.stderr)
     return 2
 
 
@@ -2244,7 +2471,7 @@ decided) and **gates** (tests and hooks that the agent cannot talk its way past)
 
 ## Three layers
 
-The layers follow Karpathy's "LLM Wiki" pattern.
+The layers follow Karpathy's "LLM Wiki" pattern: https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f
 
 | Layer | What it is | Here |
 | --- | --- | --- |
@@ -2281,7 +2508,7 @@ description: Write the memory of the project one time, at the end of a piece of 
 
 # Ledger pass
 
-Do it once, at the end. Until then, write nothing in `docs/dev/` except your plan.
+Do it once, at the end. Until then, write nothing in `docs/dev/` except your plan, and a path that a renamed or deleted file broke.
 
 ## 1. Wiki and records, without a question
 
@@ -2292,12 +2519,13 @@ Do it once, at the end. Until then, write nothing in `docs/dev/` except your pla
 5. Update `docs/dev/features.md` and `docs/dev/layout.md`. Add one line to `docs/dev/log.md`.
 6. Run `python3 .agents/tools/wiki.py lint`. It must pass.
 
-## 2. Decisions and backlog are proposals
+## 2. Backlog rows and decisions
 
-1. List the new decisions, and the findings that you did not correct (future `B-nn` rows with area, place and who found it).
-2. Ask the owner: **write**, **edit** or **skip**. With no person there, put the list under "For the owner" in the plan.
-3. Only on **write**, add them to `docs/dev/decisions.md` and `docs/dev/backlog.md`, in one commit of `docs/dev/` only.
-   On **skip**, write nothing.
+1. For each problem that you saw and did not correct, add an `open` row to `docs/dev/backlog.md` without a question: area, place
+   and who found it. Only the owner decides which row is done next.
+2. A decision is a proposal. Ask the owner: **write**, **edit** or **skip**. With no person there, put it under "For the owner" in
+   the plan.
+3. Only on **write**, add it to `docs/dev/decisions.md`. On **skip**, write nothing.
 
 ## 3. The plan
 
@@ -2335,7 +2563,7 @@ Who reviewed, what was found, and what was corrected.
 
 ## For the owner
 
-Proposed decisions and backlog rows. Answer: write, edit or skip.
+Proposed decisions (answer: write, edit or skip), and the new backlog rows.
 ```
 
 #### `.agents/skills/loop/SKILL.md`
@@ -2343,7 +2571,7 @@ Proposed decisions and backlog rows. Answer: write, edit or skip.
 ```markdown
 ---
 name: loop
-description: Do one step of the loop. Use it for a line BUILD, REVIEW, FINISH, PLAN, DELIVER, OWNER or DONE.
+description: Do one step of the loop. Use it for a line COMMIT, BUILD, REVIEW, FINISH, PLAN, DELIVER, OWNER or DONE.
 ---
 
 # One step of the loop
@@ -2354,13 +2582,25 @@ Without a plan, say the question and stop.
 
 **Every step ends like this:** commit on your branch, then `python3 .agents/tools/check.py`. If it fails, correct, commit, run again.
 
+## COMMIT
+
+Files are not committed: a session stopped before its end.
+
+1. Read them with `git status` and `git diff`.
+2. Commit what belongs to the plan. Never add a secret: a password, a key or personal data.
+3. Run `python3 .agents/tools/check.py`. If it fails, correct, commit, run again.
+4. A file that does not belong to the plan: do not delete it. Name it in your last message and stop.
+
+**End:** nothing of the plan is uncommitted.
+
 ## PLAN <feature>
 
 1. Read `docs/dev/index.md`, the roadmap row and the decisions.
 2. Copy `docs/dev/specs/TEMPLATE.md` to `docs/dev/specs/<name>.md`.
 3. Write 3 to 7 criteria. Each names its test, with a name that only that test has. At least one is a failure case.
-4. Write `Status: approved (roadmap row, <date>)`. If the row does not say what the user gets, block the plan.
-5. Put the file name of the plan in the roadmap row.
+4. Write `Status: approved (roadmap row, <date>)`.
+5. Put the file name of the plan in the roadmap row, in the same commit as the plan, before you block it for any reason.
+6. If the row does not say what the user gets, block the plan.
 
 **End:** an approved plan with open criteria, linked from the roadmap. Commit and check.
 
@@ -2373,11 +2613,13 @@ Without a plan, say the question and stop.
 5. Add a Progress line.
 
 If the same failure comes two times, write it under "Tried and failed", and set `Status: blocked <question>`.
+If the criterion cannot be ticked in this session, write a Progress line and set `Status: blocked <question>`. Do not leave it
+for a second try that repeats.
 **End:** this criterion is ticked, or the plan is blocked. Commit and check.
 
 ## REVIEW <plan>
 
-You did not write this code. Change no code.
+You did not write this code. Change no code: edit only the plan.
 
 1. Follow [the review skill](../review/SKILL.md) for the change of this plan.
 2. Write each finding as a new open criterion with a test name, so that BUILD corrects it.
@@ -2396,10 +2638,13 @@ You did not write this code. Change no code.
 ## DELIVER
 
 1. Run `python3 .agents/tools/check.py` on the last commit.
-2. If there is a remote and a tool for it, push this branch and open a pull request. If not, write for the owner the two commands
-   that show the change and merge the branch.
-3. Answer each question of `.github/pull_request_template.md`, with the proposals from the plans.
-4. Run `python3 .agents/tools/loop.py delivered`. Never merge.
+2. Write the text: answer each question of `.github/pull_request_template.md`, with the proposals from the plans. List each open
+   `(owner reads)` criterion, each blocked plan and each check that is "not run". `DELIVER (not finished: ...)` means that work is
+   missing: say which.
+3. If there is a remote and a tool for it, push this branch and open a draft pull request with this text.
+4. If there is no such tool, or it fails: put the text under "For the owner" in the last plan of this branch, with the two
+   commands that show the change and merge the branch. Name that plan file. Commit, check, and print the text as your last message.
+5. Run `python3 .agents/tools/loop.py delivered`. Never merge.
 
 **End:** the work is delivered. Commit and check come before `delivered`. A new commit after it must be delivered again.
 

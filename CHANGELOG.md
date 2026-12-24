@@ -22,6 +22,10 @@ down, and turns the important ones into tests that were seen to fail.
 - A short start message with only the address of this repository, and a part in README for the agent that gets it.
 - `starter.md` adds parts for autonomous work: a session summary, a push gate, finish and review checklists, a backlog and a
   ruleset file for GitHub. After the setup, "Go on" continues the open plan.
+- The setup first asks for the size: Small or Full. Full gives a repository in the style of local-ai-launchpad: a wiki, a roadmap,
+  a feature list, a file map, a log, rules for areas, reference pages, more skills and a loop. The page `docs/small-or-full.md` shows both.
+- Four Python programs for a project: `orient.py`, `wiki.py`, `check.py` and, for Full, `loop.py`. The loop starts a new agent session
+  for each step of an approved roadmap and stops when the work is done, when an agent has a question, or at a limit.
 
 ### Removed
 - The installer and all its commands, the templates, the `ai/` folder, the files for Cursor and Copilot, both old examples and
@@ -33,7 +37,7 @@ down, and turns the important ones into tests that were seen to fail.
   workflow fails. Pin it to `github:kunalsuri/ai-fication-kit#v0.3.0` or delete it. See `docs/guides/from-v0.3.md`.
 
 ### Changed
-- The tools need Node 22 or newer. `starter.md` itself needs no Node.
+- The tools of this repository need Node 22 or newer. A project that `starter.md` sets up needs Python 3.9 or newer, and no Node.
 
 ## [0.3.0] — 2026-07-06
 

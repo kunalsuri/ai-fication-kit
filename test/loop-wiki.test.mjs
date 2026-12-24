@@ -27,7 +27,7 @@ const GOOD = {
   'docs/dev/wiki/billing.md': page(PAGE),
   'docs/dev/decisions.md': '# Decisions\n\n## D-01: Tax is added last\n\nBecause.\n',
   'docs/dev/specs/export.md': '# Spec\n\nStatus: approved\n\n- [ ] x (test: x)\n',
-  'docs/dev/specs/old.md': '# Spec\n\nStatus: done, not listed\n',
+  'docs/dev/specs/old.md': '# Spec\n\nStatus: done, not listed\n\nReview: passed\n\n- [x] a (test: a)\n- [ ] b (owner reads)\n',
   'docs/dev/specs/TEMPLATE.md': '# Spec\n\nStatus: draft | approved\n',
   'docs/dev/roadmap.md': row('approved'),
   'docs/dev/features.md': '| Feature | Code | Test |\n| --- | --- | --- |\n| Bill | `src/billing.js`, `total()` | `no/such/test` |\n',
@@ -70,6 +70,9 @@ test('lint fails for each kind of problem and says which one', (t) => {
     [{ 'docs/dev/index.md': `${RECORDS} [Old](wiki/old.md) billing.md\n` }, /billing\.md is not linked from docs\/dev\/index\.md/],
     [{ 'docs/dev/index.md': INDEX.replace('[log](log.md)', 'log') }, /dev\/log\.md is not linked from docs\/dev\/index\.md/],
     [{ 'docs/dev/specs/export.md': 'Status: ready\n' }, /export\.md: unknown Status/],
+    [{ 'docs/dev/specs/old.md': 'Status: done\nReview: passed\n- [ ] a (test: a)\n' }, /old\.md: Status is done, but a test is not ticked/],
+    [{ 'docs/dev/specs/old.md': 'Status: done\n- [x] a (test: a)\n' }, /old\.md: Status is done, but there is no "Review: passed"/],
+    [{ 'docs/dev/specs/export.md': '# Spec\n\nStatus: approved\n\n- [ ] no name\n' }, /export\.md: the criterion "no name" has no/],
     [{ 'docs/dev/roadmap.md': row('soon') }, /roadmap\.md: row Export: use the status/],
     [{ 'docs/dev/features.md': '| F | Code |\n| --- | --- |\n| B | `src/gone.js` |\n' }, /features\.md: the path src\/gone\.js does not exist/],
     [{ 'docs/dev/layout.md': '- `src/`: x\n- `test/`: y\n- `gone.md`: z\n' }, /layout\.md: the path gone\.md does not exist/],
@@ -164,4 +167,25 @@ test('graph and about connect a page with its files and decisions', (t) => {
     assert.match(out, /^ +page +docs\/dev\/wiki\/billing\.md \(Billing\)$/m, out);
     assert.match(out, /^ +decision +D-01 Tax is added last$/m, out);
   }
+});
+
+test('lint reads only the known records, in the folder that "records" names', (t) => {
+  const p = setup(t);
+  p.write({ 'docs/dev/notes.md': 'x\n', 'docs/dev/adr/0001.md': 'x\n' });
+  assert.equal(p.run('lint').code, 0, p.run('lint').out);
+  // Plans and decisions in other places: "records" says where the wiki and the other records are.
+  const files = Object.fromEntries(Object.entries(GOOD).filter(([name]) => name !== 'docs/dev/specs/TEMPLATE.md')
+    .map(([name, text]) => [name.replace(/^docs\/dev\/(specs\/)/, '$1').replace('docs/dev/decisions.md', 'DECISIONS.md'), text]));
+  const made = JSON.parse(settings());
+  files['.agents/project.json'] = JSON.stringify({ ...made, specs: 'specs', decisions: 'DECISIONS.md', records: 'docs/dev' });
+  files['docs/dev/index.md'] = INDEX.replace('[decisions](decisions.md)', '');
+  files['README.md'] = 'x\n';
+  const other = setup(t, '\n', files);
+  assert.equal(other.run('lint').out, 'The wiki has no problem.\n');
+});
+
+test('a Small project with an index file is not Full', (t) => {
+  const p = setup(t, '\n', { ...programs(), '.agents/project.json': settings(), 'docs/dev/index.md': '# Mine\n',
+    'docs/dev/specs/a.md': 'Status: done\n' });
+  assert.equal(p.run('lint').out, 'The wiki has no problem.\n');
 });
