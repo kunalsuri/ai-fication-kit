@@ -12,7 +12,7 @@
  *              also uncommitted ones and new tools.
  *   --max n    At most n places for each program (default 40). --seed n picks them (default 1).
  * The tests of a program are listed in TESTS. A tool that is not there uses test/<name>.test.mjs.
- * AIKIT_MUTATE_LIMIT_MS sets the time limit of one fault (default: 3 times the run without a fault, plus 10 s).
+ * AIKIT_MUTATE_LIMIT_MS sets the time limit of one test file (default: 3 times its run without a fault, plus 10 s).
  *
  * Exit codes: 0 no fault missed. 1 at least one fault missed. 2 bad usage, unknown program, no place for a fault
  *             (nothing ran is never a pass), or tests that are red without a fault.
@@ -267,8 +267,8 @@ function launch(program, args, { cwd, limit, early = false, input }) {
   });
 }
 
-const runTests = (files, cwd, limit, early) =>
-  launch(process.execPath, ['--test', '--test-reporter=tap', ...files], { cwd, limit, early });
+const runTest = (file, cwd, limit, early) =>
+  launch(process.execPath, ['--test', '--test-reporter=tap', file], { cwd, limit, early });
 
 /** A copy of the project's files in a new Git repository, because some tests ask Git. */
 function copyProject(folder) {
@@ -320,8 +320,13 @@ async function tryAll(jobs, base) {
       writeFileSync(join(folder, target.file), text);
       if (!await valid(target, folder, text, place.new.length - place.old.length)) job.result = 'invalid';
       else {
-        const run = await runTests(target.tests, folder, target.limit, true);
-        job.result = run.red || run.late || run.code !== 0 ? 'caught' : 'missed';
+        job.result = 'missed';
+        for (const { file, limit } of target.order) {
+          const run = await runTest(file, folder, limit, true);
+          if (!run.red && !run.late && run.code === 0) continue;
+          job.result = 'caught';
+          break;
+        }
       }
       writeFileSync(join(folder, target.file), source);
     }
@@ -340,13 +345,18 @@ async function run(targets, { max, seed }, base) {
   const clean = copyProject(join(base, 'clean'));
   const own = Number(process.env.AIKIT_MUTATE_LIMIT_MS) || 0;
   for (const target of targets) {
-    const start = performance.now();
-    const done = await runTests(target.tests, clean, 600000, false);
-    if (done.code !== 0) {
-      const last = done.output.trimEnd().split('\n').slice(-30).join('\n');
-      throw new Stop(`${target.program}: the tests are red without a fault\n${last}`);
+    target.order = [];
+    for (const file of target.tests) {
+      const start = performance.now();
+      const done = await runTest(file, clean, 600000, false);
+      if (done.code !== 0) {
+        const last = done.output.trimEnd().split('\n').slice(-30).join('\n');
+        throw new Stop(`${target.program}: the tests are red without a fault\n${last}`);
+      }
+      const time = performance.now() - start;
+      target.order.push({ file, time, limit: own || 3 * time + 10000 });
     }
-    target.limit = own || 3 * (performance.now() - start) + 10000;
+    target.order.sort((a, b) => a.time - b.time); // the first red file ends the work for a fault: cheap files first
   }
   await tryAll(jobs, base);
   for (const { target, place, result } of jobs) {
