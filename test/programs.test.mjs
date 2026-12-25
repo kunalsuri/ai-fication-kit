@@ -17,7 +17,7 @@ import { exec, project } from './helpers/repo.mjs';
 import { blocks, part, read } from './helpers/starter.mjs';
 
 const STARTER = read('starter.md');
-const NAMES = ['check', 'orient', 'wiki'].map((n) => `.agents/tools/${n}.py`);
+const NAMES = ['check', 'orient', 'rules', 'wiki'].map((n) => `.agents/tools/${n}.py`);
 
 function command() {
   const step = part(part(STARTER, '##', 'For the agent'), '###', 'Step 4.');
@@ -59,9 +59,9 @@ test('the command of step 4 has one form for sh and PowerShell', () => {
 });
 
 test('the programs use only the standard library, have no place to fill and compile as Python 3.9', (t) => {
-  const STANDARD = ['__future__', 'argparse', 'datetime', 'hashlib', 'json', 'os', 'pathlib', 're', 'shutil', 'signal',
-    'stat', 'subprocess', 'sys', 'time'];
-  const own = ['check', 'loop', 'wiki'];
+  const STANDARD = ['__future__', 'argparse', 'datetime', 'hashlib', 'json', 'os', 'pathlib', 'posixpath', 're', 'shutil', 'signal',
+    'stat', 'subprocess', 'sys', 'tempfile', 'time'];
+  const own = ['check', 'loop', 'rules', 'wiki'];
   const all = programs(true);
   for (const [path, body] of Object.entries(all)) {
     const imports = [...body.matchAll(/^\s*(?:from|import)\s+(\w+)/gm)].map((m) => m[1]);

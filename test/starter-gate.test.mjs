@@ -81,7 +81,8 @@ function sample(t, kind, { cents = 999, result = '189' } = {}) {
     // The form for plans keeps its open places: the agent fills a copy for each piece of work.
     [spec]: TEMPLATES.get(spec)?.body ?? '',
     '.github/workflows/check.yml': template('.github/workflows/check.yml', [
-      ['default branch', 'main'], ['current release', 'v0'],
+      ['default branch', 'main'], ['default branch', 'main'], ['current release', 'v0'], ['current release', 'v0'],
+      ['steps that install the language and the project\'s packages, or remove this line', 'nothing to install'],
       ['steps that install the language and the project\'s packages, or remove this line', 'nothing to install']]),
   } });
 }

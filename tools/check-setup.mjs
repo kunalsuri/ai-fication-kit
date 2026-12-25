@@ -19,6 +19,7 @@
  *   gate      With .agents/tools/check.py: .githooks/pre-push calls `check.py gate`. In a copy, all files are
  *             committed. The gate must stop that commit before `check.py` and let it through after. Without the
  *             program, or without a .git folder or Python 3.9+, the tool gives a note.
+ *   guard     Without .agents/tools/rules.py, the tool gives a note.
  * The tool never writes into the project. It lists the rules that are only text. Its result line counts the proven
  * rules: "GOOD" does not mean that each entry has a proof.
  *
@@ -443,6 +444,9 @@ export async function checkSetup(folder, say = console.log, limit = LIMIT) {
   if (gate.fault) fault('gate', gate.fault);
   else if (gate.note) say(`note   gate: ${gate.note}`);
   else ok('gate', 'closed before the check, open after it');
+  if (!isFile(join(dir, '.agents/tools/rules.py'))) {
+    say('note   guard: no .agents/tools/rules.py, so no program sees when a branch changes a rule together with its test');
+  }
 
   for (const rule of rules) {
     const none = rule.tests.find((test) => /^none\b/i.test(test));

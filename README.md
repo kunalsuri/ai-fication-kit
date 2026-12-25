@@ -20,6 +20,7 @@ you some questions, shows a plan, and does the work after your yes.
 | Decisions | What you said and why, with the test for each rule and the way to break it |
 | A form for plans | You can read what the agent will do, and what it did. A clear request needs no extra approval |
 | Rule tests | They fail when somebody breaks a rule |
+| A rule guard | A second CI job. It turns red when a change breaks one of your rules, also if the change edits the rule test to match |
 | A CI check | A host such as GitHub runs the tests for each change, where the agent does not control them |
 | A summary for each session | `python3 .agents/tools/orient.py` shows where the work stands: branch, open plan, next step, check result |
 | A push gate | A Git hook that stops a push of code that the check did not pass on, for each agent |

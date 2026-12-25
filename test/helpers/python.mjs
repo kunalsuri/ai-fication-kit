@@ -19,7 +19,7 @@ export function python() {
   return found;
 }
 
-/** The programs of starter.md: Small has three, Full has one more. */
+/** The programs of starter.md: Small has four, Full has one more. */
 export function programs(full = false) {
   const starter = read('starter.md');
   const all = [...parseTemplates(starter), ...(full ? parseFullTemplates(starter) : [])];
