@@ -59,7 +59,7 @@ test('the command of step 4 has one form for sh and PowerShell', () => {
 });
 
 test('the programs use only the standard library, have no place to fill and compile as Python 3.9', (t) => {
-  const STANDARD = ['__future__', 'argparse', 'datetime', 'hashlib', 'json', 'os', 'pathlib', 're', 'shutil', 'signal',
+  const STANDARD = ['__future__', 'argparse', 'datetime', 'hashlib', 'json', 'os', 'pathlib', 'posixpath', 're', 'shutil', 'signal',
     'stat', 'subprocess', 'sys', 'tempfile', 'time'];
   const own = ['check', 'loop', 'rules', 'wiki'];
   const all = programs(true);

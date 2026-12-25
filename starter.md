@@ -1544,6 +1544,7 @@ from __future__ import annotations
 
 import json
 import os
+import posixpath
 import re
 import shutil
 import signal
@@ -1563,6 +1564,8 @@ PROOF = re.compile(r"^in (`+)(.+?)\1 replace (`+)(.+?)\3 with (`+)(.*?)\5\.?$")
 PASS = re.compile(r"^\s*(# Subtest:|ok \d|[✔✓﹣]|PASS(ED)?\b|=== (RUN|PAUSE|CONT|NAME)\b|--- (PASS|SKIP):)"
                   r"|(\.\.\. ok|\bPASSED(\s+\[\s*\d+%\])?)\s*$")
 TEST_FILE = re.compile(r"(^|[/_.-])(tests?|testdata|specs?|__tests__)([/_.-]|$)|Tests?\.\w+$")
+TEST_NAME = re.compile(r"(^|/)(test_[^/]*|[^/]*([_.-](test|spec)|Tests?)\.\w+)$")
+TEST_CALL = re.compile(rb"(?m)^\s*(test|it|describe|suite)(\.\w+)?\(")  # a test file with a plain name, as Mocha has
 SKIPPED = re.compile(r"\.\.\.\s*(skipped|expected failure|ignored)\b|#\s*(?i:skip|todo)\b|\b(SKIPPED|XFAIL)\b|\((?i:skipped)\b")
 ENDED = re.compile(r"^(superseded|replaced|rejected|deprecated|withdrawn)")
 GUARDS = (".agents/tools/", ".agents/project.json", ".githooks/", ".github/", ".gitlab-ci.yml")
@@ -1676,9 +1679,8 @@ class Side:
         found, new = set(), {f for homes in self.homes.values() for f in homes}
         others = [f for f in self.tests if f not in code and f not in new]
         while new:
-            text = b"\n".join(self.tests[f] for f in new)
             new = {f for f in others if f not in found and (
-                Path(f).name == "conftest.py" or holds(text, Path(f).name) or holds(text, Path(f).name.split(".")[0]))}
+                Path(f).name == "conftest.py" or any(names_file(by, self.tests[by], f) for by in new))}
             found |= new
         return found
 
@@ -1693,6 +1695,22 @@ def holds(data: bytes, name: str) -> bool:
     """The file has the name of the test, and the name does not go on: test_a is not test_ab."""
     text = data.decode("utf-8", "replace").replace("\\", "")
     return bool(re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text))
+
+
+def names_file(by: str, data: bytes, rel: str) -> bool:
+    """The test file "by" names the file rel, with or without its ending. In test/a.js, "../src/tax" is not test/tax."""
+    text = data.decode("utf-8", "replace").replace("\\", "/")
+    for full in (rel, rel[:len(rel) - len(Path(rel).suffix)]):
+        name = full.rsplit("/", 1)[-1]
+        for m in re.finditer(rf"(?<![\w-])((?:[\w.@-]+/|/)*){re.escape(name)}(?![\w-])", text):
+            path = m.group(1) + name
+            if path.startswith("."):  # from the folder of the test, or from the top of the project
+                hit = full in (posixpath.normpath(posixpath.join(posixpath.dirname(by), path)), posixpath.normpath(path))
+            else:
+                hit = f"/{full}".endswith("/" + path.lstrip("/"))
+            if hit:
+                return True
+    return False
 
 
 def owner_commit(settings: dict) -> str:
@@ -1963,16 +1981,17 @@ def check_rules(old: Side, new: Side, runner: Runner, one_test: list) -> tuple:
         named = [t for t, r in old.active.items() if any(fails_by_name(output, n) for n in r["tests"])]
         names = ", ".join(sorted(helpers))
         if code and not named:
-            # New tests can need the new files, and then maybe no rule test ran. So take all old tests, and no new one.
-            all_old = {**changed(set(old.tests) - old.code - new.code),
-                       **{f: None for f in new.tests if f not in old.files and f not in new.code}}
+            # New tests can need the new files, and then maybe no rule test ran. So take the tests of the owner alone.
+            keep = {f for homes in old.homes.values() for f in homes} | old.helpers(old.code | new.code) | old.code | new.code
+            alone = {**{f: None for f, data in new.tests.items() if f not in keep and (TEST_NAME.search(f) or TEST_CALL.search(data))},
+                     **back, **helpers}
             if one_test:
-                named = [t for t, r in old.active.items() if not all(runner.one(one_test, n, all_old) for n in r["tests"])]
+                named = [t for t, r in old.active.items() if not all(runner.one(one_test, n, alone) for n in r["tests"])]
             else:
-                code, output, _ = runner.run(all_old)
+                code, output, _ = runner.run(alone)
                 named = [t for t, r in old.active.items() if any(fails_by_name(output, n) for n in r["tests"])]
                 if code and not named:
-                    faults.append(("the check", f"it fails with the old tests, and does not show if the rules hold\n{tail(output)}"))
+                    faults.append(("the check", f"it fails with the tests of the owner alone, and does not show if the rules hold\n{tail(output)}"))
         faults += [(t, f"the test of the owner fails, or does not run, with the old {names}") for t in named if code]
     if back and owner_passes:
         for title, rule in old.active.items():

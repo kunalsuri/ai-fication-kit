@@ -233,3 +233,22 @@ test('a rule under a wrong heading is seen without backticks too', (t) => {
   const deep = `# Decisions\n\n${entry().replace('## ', '### ').replace('`tax is rounded down`', 'tax is rounded down')}`;
   gives(t, 2, { 'a.txt': '' }, { base: { [DECISIONS]: deep } });
 });
+
+test('a wanted change of a function and its normal test is not red', (t) => {
+  const code = (vat) => ({ 'tax.mjs': `${TAX}${vat}` });
+  const normal = (name, right, file) => ({ [file]: `${HEAD}import { ${name} } from '../tax.mjs';\ntest('normal', () => assert.equal(${name}(100), ${right}));\n` });
+  const made = JSON.parse(settings({ check: 'node --test' }));
+  // The normal test has the name of the program file, with and without ".test". The helper changes too.
+  const helper = (more = '') => ({ 'test/helpers.mjs': `export const right = 18;\n${more}` });
+  const rule = { [RULES]: `${HEAD}import { right } from './helpers.mjs';\nimport { tax } from '../tax.mjs';\ntest('tax is rounded down', () => assert.equal(tax(99), right));\n` };
+  const old = 'export const vat = (x) => x * 0.25;\n';
+  for (const one of [['node', '--test', '--test-name-pattern={name}'], []]) {
+    for (const file of ['test/tax.test.mjs', 'test/tax.mjs']) {
+      const base = { ...code(old), ...normal('vat', 25, file), ...helper(), ...rule, '.agents/project.json': JSON.stringify({ ...made, one_test: one }) };
+      const next = { ...code(old.replace('vat', 'levy').replace('0.25', '0.5')), ...normal('levy', 50, file) };
+      gives(t, 0, next, { base });
+      const two = { 'test/two.test.mjs': `${HEAD}import { two } from './helpers.mjs';\ntest('two', () => assert.equal(two, 2));\n` };
+      gives(t, 0, { ...next, ...two, ...helper('export const two = 2;\n') }, { base });
+    }
+  }
+});

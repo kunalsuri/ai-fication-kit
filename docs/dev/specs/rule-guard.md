@@ -126,14 +126,15 @@ The proof:
   test that failed first.
 
 - [2026-12-25] A second review found five more blocking faults. My corrections had made four of them. Each has a test that failed first.
-- [2026-12-25] A third review found two more. One agent, which did not write the code, made all three reviews. The full test run takes about
+- [2026-12-25] A third review found two more, and a fourth found one. One agent, which did not write the code, made all four reviews. The full test run takes about
   108 seconds now, and took 57 before, on 4 processor cores. Next step: the owner reads the two open criteria and merges.
 
 ## Tried and failed
 
 - Helpers and data went back together with the rule tests. A new helper function for a new test then gave a red job, and a program in a folder
   named `spec` was put back too, which hid a broken rule. Now they go back in a run of their own, and only a failed rule test counts there. If no rule test
-  is named, the program runs each one alone with all old tests.
+  is named, the program runs the tests of the owner alone. It first put all old tests back there.
+  Then each wanted change of a function and its normal test gave a red job.
 - `PYTHONPATH=src` for copies. A file such as `src/types.py` then hid a module of Python itself.
 - The first version put back only the file with the name of the test. A changed helper, a changed data file or a second test with the same name
   could still hide a broken rule.
