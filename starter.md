@@ -1826,6 +1826,22 @@ def put(folder: Path, files: dict) -> None:
                 path.chmod(mode)
 
 
+def remove(folder: str) -> None:
+    """Delete a copy. Git makes files that nobody may write, and Windows does not delete those. It can also hold a file open."""
+    for _ in range(5):
+        for top, _, files in os.walk(folder):
+            for path in (top, *(os.path.join(top, name) for name in files)):
+                if not os.path.islink(path):
+                    try:
+                        os.chmod(path, 0o700)
+                    except OSError:
+                        pass
+        shutil.rmtree(folder, ignore_errors=True)
+        if not os.path.exists(folder):
+            return
+        time.sleep(0.2)
+
+
 class Runner:
     def __init__(self, command: str, minutes: float, in_place: bool):
         self.command, self.deadline, self.in_place = command, time.monotonic() + minutes * 60, in_place
@@ -1852,7 +1868,7 @@ class Runner:
             shutil.copytree(wiki.ROOT, copy, symlinks=True, ignore=no_file)
             return self.change(copy, files, proof)
         finally:
-            shutil.rmtree(temp, ignore_errors=True)  # Windows can still hold a file open
+            remove(temp)
 
     def change(self, folder: Path, files: dict, proof) -> tuple:
         put(folder, files)
