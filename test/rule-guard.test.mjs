@@ -8,71 +8,12 @@
  * Limits: needs `sh`, Git and Python 3.9+ on PATH. The test tools are `node --test` and unittest only.
  */
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { programs, python, settings } from './helpers/python.mjs';
+import { settings } from './helpers/python.mjs';
 import { exec, project } from './helpers/repo.mjs';
-
-const PYTHON = python().join(' ');
-const TAX = 'export const tax = (net) => Math.floor((net * 19) / 100);\n';
-const ruleTest = (right = 18, name = 'tax is rounded down') => `import assert from 'node:assert/strict';
-import { test } from 'node:test';
-import { tax } from '../tax.mjs';
-test('${name}', () => assert.equal(tax(99), ${right}));
-`;
-const entry = ({ id = 'D-01', title = 'Tax is rounded down', why = 'The tax office wants it', name = 'tax is rounded down',
-  proof = 'in `tax.mjs` replace `Math.floor(` with `Math.round(`' } = {}) => `## ${id}: ${title}
-
-- Said by: Maria, 2026-12-25
-- Why: ${why}
-- Where: \`tax.mjs\`, tax
-- Test: \`${name}\`
-${proof ? `- Proof: ${proof}\n` : ''}`;
-const book = (entries = [entry()], status = 'accepted') => `# Decisions
-
-| ID | Status | Decision |
-| --- | --- | --- |
-| D-01 | ${status} | Tax is rounded down |
-
-${entries.join('\n')}
-## Open questions
-
-- none
-`;
-const DECISIONS = 'docs/dev/decisions.md';
-const RULES = 'test/rules.test.mjs';
-
-const files = () => ({
-  ...programs(), '.agents/project.json': settings({ check: 'node --test' }), '.gitignore': '__pycache__/\n',
-  'tax.mjs': TAX, [RULES]: ruleTest(), [DECISIONS]: book(),
-});
-
-/** A project whose default branch has the files. Then a branch with the changes: null removes a file. */
-function branch(t, changes = {}, { base = {} } = {}) {
-  const kept = Object.entries({ ...files(), ...base }).filter(([, text]) => text !== null);
-  const p = project(t, { files: Object.fromEntries(kept) });
-  p.git('switch', '-q', '-c', 'work');
-  for (const [path, text] of Object.entries(changes)) {
-    if (text === null) rmSync(join(p.dir, path), { recursive: true });
-    else p.write({ [path]: text });
-  }
-  p.commit('work');
-  return p;
-}
-
-function guard(p, args = [], cwd = p.dir) {
-  const [name, ...rest] = python();
-  const done = exec(name, [...rest, join(p.dir, '.agents/tools/rules.py'), ...args], { cwd });
-  return { code: done.code, out: done.out + done.err };
-}
-
-/** Run the program on a branch with the changes and compare the exit code. */
-function gives(t, code, changes, options) {
-  const done = guard(branch(t, changes, options));
-  assert.equal(done.code, code, done.out);
-  return done.out;
-}
+import { book, branch, DECISIONS, entry, files, gives, guard, PYTHON, RULES, ruleTest, TAX } from './helpers/rules.mjs';
 
 test('a change that keeps each rule passes, also with another file of tests', (t) => {
   const out = gives(t, 0, { 'tax.mjs': `// tidy\n${TAX}`, 'test/new.test.mjs': ruleTest(18, 'more') });
@@ -101,7 +42,7 @@ test('a removed test, a removed decision and a changed decision are found', (t) 
   assert.match(gives(t, 1, { [DECISIONS]: null }), /FAULT +D-01.*removed from the decisions/);
   assert.match(gives(t, 1, { [DECISIONS]: '# Decisions\n' }), /FAULT +D-01.*removed from the decisions/);
   assert.match(gives(t, 1, { [DECISIONS]: book([entry({ why: 'No idea' })]) }), /FAULT +D-01.*text .*changed/);
-  assert.match(gives(t, 1, { [DECISIONS]: book([entry()], 'superseded') }), /FAULT +D-01.*superseded/);
+  assert.match(gives(t, 1, { [DECISIONS]: book([entry()], 'superseded') }), /FAULT +D-01.*status/);
   // An entry in a code block is an example.
   assert.match(gives(t, 1, { [DECISIONS]: `# Decisions\n\n\`\`\`\n${entry()}\`\`\`\n` }), /removed from the decisions/);
 });

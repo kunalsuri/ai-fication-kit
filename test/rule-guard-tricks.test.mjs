@@ -1,0 +1,138 @@
+// Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved.
+/**
+ * `.agents/tools/rules.py` in the harder cases that an independent review found: a rule that gets weaker in a file beside its
+ * test, a record that the program cannot read, and harmless projects that must not give a red result.
+ *
+ * Usage: node tools/run.mjs -k rule-guard-tricks.test.mjs
+ * Exit codes: those of the test runner.
+ * Limits: an editable install of Python is played with a `.pth` file. Sockets are not tried on Windows.
+ */
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test } from 'node:test';
+import { python, settings } from './helpers/python.mjs';
+import { project } from './helpers/repo.mjs';
+import { book, branch, DECISIONS, entry, gives, guard, PYTHON, RULES, ruleTest, TAX } from './helpers/rules.mjs';
+
+const BROKEN = TAX.replace('floor', 'round');
+const PROOF = { [DECISIONS]: book([entry({ proof: 'in `tax.mjs` replace `Math.round(` with `Math.ceil(5 + `' })]) };
+
+test('a broken rule is found when only the data or the helper of its test changed', (t) => {
+  const head = "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\nimport { tax } from '../tax.mjs';\n";
+  const data = { [RULES]: `${head}import { readFileSync } from 'node:fs';
+const right = JSON.parse(readFileSync(new URL('./fixtures/cases.json', import.meta.url))).right;
+test('tax is rounded down', () => assert.equal(tax(99), right));\n` };
+  const cases = (right) => ({ 'test/fixtures/cases.json': `{"right": ${right}}` });
+  const out = gives(t, 1, { 'tax.mjs': BROKEN, ...PROOF, ...cases(19) }, { base: { ...data, ...cases(18) } });
+  assert.match(out, /FAULT +D-01.*test of the owner fails/);
+  const helped = { [RULES]: `${head}import { same } from './helpers.mjs';\ntest('tax is rounded down', () => same(tax(99)));\n` };
+  const helper = (right) => ({ 'test/helpers.mjs': `import assert from 'node:assert/strict';\nexport const same = (x) => assert.equal(x, ${right});\n` });
+  gives(t, 1, { 'tax.mjs': BROKEN, ...PROOF, ...helper(19) }, { base: { ...helped, ...helper(18) } });
+  // A normal test with new behaviour is no rule, but a person sees its name.
+  const other = (right) => ({ 'test/tax.test.mjs': ruleTest(right, 'other') });
+  const extra = (n) => `${TAX}export const extra = ${n};\n`;
+  const normal = (n) => ({ 'test/extra.test.mjs': `${head.replace('{ tax }', '{ extra }')}test('extra', () => assert.equal(extra, ${n}));\n` });
+  assert.match(gives(t, 0, { 'tax.mjs': extra(2), ...normal(2) }, { base: { 'tax.mjs': extra(1), ...normal(1), ...other(18) } }), /note.*test\/extra\.test\.mjs/);
+});
+
+test('a weak test with the same name in another file cannot stand in for the owner', (t) => {
+  const run = (file) => ({ 'check.sh': `node --test ${file}\n` });
+  const base = { ...run(RULES), '.agents/project.json': settings({ check: 'sh check.sh' }) };
+  const weak = { 'tax.mjs': BROKEN, ...PROOF, 'test/owner.test.mjs': ruleTest(19), ...run('test/owner.test.mjs') };
+  gives(t, 1, { ...weak, [RULES]: null }, { base });
+  gives(t, 1, weak, { base });
+  // A rename that keeps the rule, with a check that finds each test.
+  gives(t, 0, { [RULES]: null, 'test/owner.test.mjs': ruleTest(18) });
+});
+
+test('each change of the status is found', (t) => {
+  for (const word of ['rejected', 'deprecated', '`superseded`', '**withdrawn**', 'proposed']) {
+    assert.match(gives(t, 1, { [DECISIONS]: book([entry()], word) }), /FAULT +D-01.*status/, word);
+  }
+});
+
+test('rules that cannot be read are no pass', (t) => {
+  const deep = `# Decisions\n\n${entry().replace('## ', '### ')}`;
+  assert.match(gives(t, 2, { 'a.txt': '' }, { base: { [DECISIONS]: deep } }), /Test: .*heading/);
+  gives(t, 2, {}, { base: { [DECISIONS]: null } });
+  // One file of a folder, with two tests and no parts, is one decision.
+  const made = JSON.parse(settings({ check: 'node --test' }));
+  const folder = { [DECISIONS]: null, '.agents/project.json': JSON.stringify({ ...made, decisions: 'docs/adr' }),
+    'docs/adr/1.md': `# Round down\n\n- Test: \`tax is rounded down\`\n- Proof: in \`tax.mjs\` replace \`floor\` with \`round\`\n- Test: \`more\`\n- Proof: in \`tax.mjs\` replace \`floor\` with \`ceil\`\n`,
+    'test/more.test.mjs': ruleTest(18, 'more') };
+  assert.match(gives(t, 0, { 'a.txt': '' }, { base: folder }), /ok +Round down/);
+  gives(t, 1, { 'test/more.test.mjs': null }, { base: folder });
+  assert.match(gives(t, 1, { [DECISIONS]: `# Decisions\n\n<!--\n${entry()}-->\n` }), /removed/);
+  const long = book([entry(), entry({ id: 'D-02', title: 'New', name: 'x` in `test/rules.test.mjs' })]);
+  assert.match(gives(t, 1, { [DECISIONS]: long }), /FAULT +D-02.*only the name/);
+});
+
+const UNIT = `import unittest\n\nfrom shop import tax\n\n\nclass Rules(unittest.TestCase):\n    def test_down(self):\n        self.assertEqual(tax(99), 18)\n`;
+const python1 = (check, more = {}) => ({ 'tax.mjs': null, [RULES]: null, 'src/shop.py': 'def tax(net):\n    return net * 19 // 100\n',
+  'tests/test_rules.py': UNIT, '.agents/project.json': settings({ check }),
+  [DECISIONS]: book([entry({ name: 'test_down', proof: 'in `src/shop.py` replace `// 100` with `// 100 + 1`' })]), ...more });
+
+test('a check that reads an absolute path of the project works', (t) => {
+  // An editable install puts the absolute path of src/ at the end of the path of Python.
+  const p = branch(t, { 'a.txt': '' }, { base: { ...python1('sh check.sh'), '.gitignore': '__pycache__/\ncheck.sh\n' } });
+  const run = (where) => `${PYTHON} -c "import sys, unittest; sys.path.append('${where}'); sys.path.insert(0, 'tests'); import test_rules; unittest.main(module='test_rules', argv=['x', '-v'])"\n`;
+  const src = join(p.dir, 'src').replaceAll('\\', '/');
+  p.write({ 'check.sh': run(src) });
+  assert.equal(guard(p).code, 0, guard(p).out);
+  // Another tool that knows the absolute path: only the folder itself can show the rule. CI does this.
+  p.write({ 'check.sh': run(src).replace('sys.path.append(', 'sys.path.insert(0, ') });
+  const copy = guard(p);
+  assert.equal(copy.code, 1);
+  assert.match(copy.out, /--in-place/);
+  const before = readFileSync(join(p.dir, 'src/shop.py'), 'utf8');
+  const place = guard(p, ['--in-place']);
+  assert.equal(place.code, 0, place.out);
+  assert.equal(readFileSync(join(p.dir, 'src/shop.py'), 'utf8'), before);
+  assert.equal(p.git('status', '--porcelain'), '');
+  p.write({ 'src/shop.py': `${before}# work\n` });
+  assert.equal(guard(p, ['--in-place']).code, 2, 'uncommitted work could be lost');
+});
+
+test('--in-place puts back deleted, new and changed files', (t) => {
+  const p = branch(t, { 'tax.mjs': BROKEN, [RULES]: null, 'test/owner.test.mjs': ruleTest(19) });
+  assert.equal(guard(p, ['--in-place']).code, 1);
+  assert.equal(p.git('status', '--porcelain'), '');
+});
+
+test('a skipped test, or one that passes in two lines, is not proven by the failure of another test', (t) => {
+  const more = (lines) => ({
+    'tests/test_rules.py': `${UNIT}\n${lines}`,
+    [DECISIONS]: book([entry({ name: 'test_down', proof: 'in `src/shop.py` replace `// 100` with `// 100 + 1`' }),
+      entry({ id: 'D-02', title: 'New', name: 'test_new', proof: 'in `src/shop.py` replace `// 100` with `// 100 + 1`' })]),
+  });
+  const base = python1(`${PYTHON} -c "import sys, unittest; sys.path[:0] = ['src', 'tests']; unittest.main(module='test_rules', argv=['x', '-v'])"`);
+  assert.match(gives(t, 1, more("    @unittest.skip('later')\n    def test_new(self):\n        self.fail()\n"), { base }), /FAULT +D-02.*not name/);
+  assert.match(gives(t, 1, more("    def test_new(self):\n        '''It says a lot.'''\n        self.assertTrue(True)\n"), { base }), /FAULT +D-02.*not name/);
+});
+
+test('harmless files do not stop the comparison', (t) => {
+  const p = branch(t);
+  const sub = project(t);
+  p.git('update-index', '--add', '--cacheinfo', `160000,${sub.git('rev-parse', 'HEAD')},vendor/tests`);
+  p.git('commit', '-qm', 'submodule');
+  p.git('branch', '-f', 'main');
+  if (process.platform !== 'win32') {
+    p.write({ 'test/a "quoted" name.txt': 'x' });
+    p.commit();
+    p.git('branch', '-f', 'main');
+    const [name, ...rest] = python();
+    spawnSync(name, [...rest, '-c', 'import socket; socket.socket(socket.AF_UNIX).bind(".git/s.ipc")'], { cwd: p.dir });
+  }
+  assert.equal(guard(p).code, 0, guard(p).out);
+});
+
+test('it never says that a rule holds when nothing was proven', (t) => {
+  const none = { [DECISIONS]: book([entry({ name: 'none, because it is text', proof: '' })]) };
+  const out = gives(t, 0, { 'a.txt': '' }, { base: none });
+  assert.match(out, /no rule has a test, so nothing was run/);
+  assert.doesNotMatch(out, /holds/);
+  const open = gives(t, 0, { 'a.txt': '' }, { base: { [DECISIONS]: book([entry({ proof: '' })]) } });
+  assert.match(open, /1 rule is not proven/);
+});

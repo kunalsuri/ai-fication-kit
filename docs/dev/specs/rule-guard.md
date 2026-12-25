@@ -36,8 +36,8 @@ Not included:
 **`rules.py` compares the branch with the default branch.** It works in temporary copies and never changes the project.
 
 1. It reads the rules from the decisions of the default branch: each entry with a `Test:` name and a `Proof:` line.
-2. It makes a copy of the branch. It puts these things from the default branch into the copy: each file that holds a rule test, and
-   the check command.
+2. It makes a copy of the branch. It puts these things from the default branch into the copy: each file that holds a rule test, the
+   helpers and data in test folders that such a file names, and the check command.
 3. It runs the check in the copy. The check must pass. This finds a broken rule, also when the branch changed or deleted its test.
 4. For each rule it makes the change of the `Proof:` line in a new copy. The check must fail and name the test. This finds a test
    command that runs nothing. It takes the `Proof:` line **of the branch**. So an agent can correct that line after it moved code, and
@@ -94,6 +94,7 @@ The proof:
 
 ## Limits
 
+- A rule test can use a file that it does not name, or that is not in a test folder. The program does not see that such a file got weaker.
 - An agent can still change the CI file, so that the job does not run. Only the owner's reading of the change and the settings of the
   host protect that file. The report to the owner must say this.
 - A file with rule tests comes from the default branch as a whole. If normal tests are in the same file, a normal change can give a red
@@ -103,15 +104,30 @@ The proof:
   and say "not run" when it ends.
 - In [the simulation](../../reports/simulation-2026.md) no agent weakened a test. This closes a hole that we showed. We do not know
   how often agents use it.
-- `starter.md` grows, probably by 6 to 9 KB (an estimate). It is about 125 KB now.
+- `starter.md` grew by about 28 KB, from 125 to 153 KB. The estimate in the draft was 6 to 9 KB, so it was wrong. The review found cases
+  that need code. `rules.py` is the largest part.
 
 ## Choices
 
 - A new program, and not a part of `check.py`: CI must take it alone from the default branch.
-- The name of the test is the key of a rule, because a project with its own form of decisions may have no `D-nn` numbers.
+- A rule has the same title or the same test on both sides, because a project with its own form of decisions may have no `D-nn` numbers.
+- The lines `Proof:` and `Where:` may change without a red result, because code moves.
+- CI works in the folder itself (`--in-place`) and puts each file back. An editable install of Python keeps the absolute path of the project, so
+  a broken copy would still test the original.
+- All runs together get 45 minutes, and the CI job 60. When the time is over, the exit code is 2.
+- A changed check command is also a red result.
 
 ## Progress
 
 - [2026-12-25] Draft, with the trial in the table. No code is written. Next step: the owner's approval and the answer to the question.
 
+- [2026-12-25] Approved and built, tests first. The trial again in the invoice example: `rules.py` reports the broken rounding with a changed
+  test, and with a deleted test, and `check.py` alone still passes both. An independent review then found five blocking faults, and all have a
+  test that failed first. Next step: the owner reads the two open criteria and merges.
+
 ## Tried and failed
+
+- The first version put back only the file with the name of the test. A changed helper, a changed data file or a second test with the same name
+  could still hide a broken rule.
+- It said "each rule holds" when it could not read the decisions at all.
+- It worked only in copies. A Python project with `pip install -e` was then red for each pull request.
