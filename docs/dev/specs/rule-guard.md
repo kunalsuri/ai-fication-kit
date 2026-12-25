@@ -126,7 +126,8 @@ The proof:
   test that failed first.
 
 - [2026-12-25] A second review found five more blocking faults. My corrections had made four of them. Each has a test that failed first.
-- [2026-12-25] A third review found two more, and a fourth found one. One agent, which did not write the code, made all four reviews. The full test run takes about
+- [2026-12-25] A third review found two more, and a fourth found one. One agent, which did not write the code, made all reviews. A fifth
+  found nothing blocking in the last version but one. The full test run takes about
   108 seconds now, and took 57 before, on 4 processor cores. Next step: the owner reads the two open criteria and merges.
 
 ## Tried and failed

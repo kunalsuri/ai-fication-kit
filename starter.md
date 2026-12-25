@@ -1699,15 +1699,22 @@ def holds(data: bytes, name: str) -> bool:
 
 def names_file(by: str, data: bytes, rel: str) -> bool:
     """The test file "by" names the file rel, with or without its ending. In test/a.js, "../src/tax" is not test/tax."""
+    if len(data) > 200_000:  # data, not a test
+        return False
     text = data.decode("utf-8", "replace").replace("\\", "/")
-    for full in (rel, rel[:len(rel) - len(Path(rel).suffix)]):
+    whole, stem = rel, rel[:len(rel) - len(Path(rel).suffix)]
+    for full in (whole, stem, *([stem.rsplit("/", 1)[0]] if stem.endswith(("/index", "/__init__")) else [])):
         name = full.rsplit("/", 1)[-1]
         for m in re.finditer(rf"(?<![\w-])((?:[\w.@-]+/|/)*){re.escape(name)}(?![\w-])", text):
-            path = m.group(1) + name
+            path, before = m.group(1) + name, text[max(0, m.start() - 100):m.start()]
             if path.startswith("."):  # from the folder of the test, or from the top of the project
                 hit = full in (posixpath.normpath(posixpath.join(posixpath.dirname(by), path)), posixpath.normpath(path))
-            else:
+            elif path.startswith("@") or before.endswith(("#", "~")):  # an alias: its first part can stand for any folder
+                hit = f"/{full}".endswith("/" + path.split("/", 1)[-1])
+            elif "/" in path or full == whole:
                 hit = f"/{full}".endswith("/" + path.lstrip("/"))
+            else:  # one word counts only in quotes, or as the module of an import of Python
+                hit = before[-1:] in ("'", '"') and text[m.end():m.end() + 1] == before[-1:] or bool(re.search(r"(?m)^\s*(from|import)\s+[\w., ]*$", before))
             if hit:
                 return True
     return False

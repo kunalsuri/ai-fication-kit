@@ -52,6 +52,9 @@ test('check.py warns about a changed or removed rule and its exit code stays the
   assert.equal(check().code, 0, 'an older project has no such program');
 });
 
+// The job runs on Linux. Here Git Bash on Windows would read "origin/main:.agents" as a list of paths.
+const NO_PATHS = { MSYS_NO_PATHCONV: '1', MSYS2_ARG_CONV_EXCL: '*' };
+
 /** The jobs of the CI template: { name: text }. */
 function jobs() {
   const text = fill(TEMPLATES.get('.github/workflows/check.yml').body, [['default branch', 'main'], ['default branch', 'main'],
@@ -75,7 +78,7 @@ test('the CI job has the history, and runs the program of the default branch on 
     clone.write(changes);
     clone.commit();
     const temp = project(t, { git: false });
-    const done = exec('sh', ['-ec', script], { cwd: clone.dir, env: { RUNNER_TEMP: temp.dir, GITHUB_WORKSPACE: clone.dir } });
+    const done = exec('sh', ['-ec', script], { cwd: clone.dir, env: { RUNNER_TEMP: temp.dir, GITHUB_WORKSPACE: clone.dir, ...NO_PATHS } });
     return { code: done.code, out: done.out + done.err };
   };
   assert.equal(run({ 'a.txt': 'a' }).code, 0);

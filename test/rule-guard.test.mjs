@@ -91,9 +91,8 @@ test('it never passes when it cannot compare', (t) => {
   assert.match(guard(p).out, /main/);
 
   const from = branch(t);
-  const url = `file://${from.dir.replaceAll('\\', '/').replace(/^(?=[A-Za-z]:)/, '/')}`;
   const shallow = project(t, { git: false });
-  exec('git', ['clone', '-q', '--depth', '1', '--no-single-branch', '-b', 'work', url, shallow.dir]);
+  exec('git', ['clone', '-q', '--no-local', '--depth', '1', '--no-single-branch', '-b', 'work', from.dir, shallow.dir]);
   const done = guard(shallow);
   assert.equal(done.code, 2, done.out);
   assert.match(done.out, /history/);

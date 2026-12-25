@@ -252,3 +252,13 @@ test('a wanted change of a function and its normal test is not red', (t) => {
     }
   }
 });
+
+test('a helper is found behind an alias and in the index file of a folder', (t) => {
+  const rule = (from) => ({ [RULES]: `${HEAD}import { right } from '${from}';\nimport { tax } from '../tax.mjs';\ntest('tax is rounded down', () => assert.equal(tax(99), right));\n` });
+  const data = (file, right) => ({ [file]: `export const right = ${right};\n` });
+  const json = { 'package.json': '{"imports": {"#t/*": "./test/*", "#support": "./test/support/index.mjs"}}\n' };
+  for (const [from, file] of [['#t/right.mjs', 'test/right.mjs'], ['./support/index.mjs', 'test/support/index.mjs'], ['#support', 'test/support/index.mjs']]) {
+    const out = gives(t, 1, { 'tax.mjs': BROKEN, ...PROOF, ...data(file, 19) }, { base: { ...json, ...rule(from), ...data(file, 18) } });
+    assert.match(out, /FAULT +D-01.*test of the owner fails/, from);
+  }
+});
