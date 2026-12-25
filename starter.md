@@ -565,7 +565,7 @@ jobs:
           # The program comes from the default branch, so that a pull request cannot change its own judge.
           main="origin/[[FILL: default branch]]"
           if git cat-file -e "$main:.agents/tools/rules.py"; then
-            git archive "$main" .agents | tar -x -C "$RUNNER_TEMP"
+            git archive "$main" .agents | tar -x -f - -C "$RUNNER_TEMP"
             python3 "$RUNNER_TEMP/.agents/tools/rules.py" "$GITHUB_WORKSPACE" --in-place
           else
             python3 .agents/tools/rules.py --in-place

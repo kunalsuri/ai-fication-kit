@@ -53,6 +53,7 @@ test('check.py warns about a changed or removed rule and its exit code stays the
 });
 
 // The job runs on Linux. Here Git Bash on Windows would read "origin/main:.agents" as a list of paths.
+const slashes = (path) => path.replaceAll('\\', '/');
 const NO_PATHS = { MSYS_NO_PATHCONV: '1', MSYS2_ARG_CONV_EXCL: '*' };
 
 /** The jobs of the CI template: { name: text }. */
@@ -78,10 +79,11 @@ test('the CI job has the history, and runs the program of the default branch on 
     clone.write(changes);
     clone.commit();
     const temp = project(t, { git: false });
-    const done = exec('sh', ['-ec', script], { cwd: clone.dir, env: { RUNNER_TEMP: temp.dir, GITHUB_WORKSPACE: clone.dir, ...NO_PATHS } });
+    const done = exec('sh', ['-ec', script], { cwd: clone.dir, env: { RUNNER_TEMP: slashes(temp.dir), GITHUB_WORKSPACE: slashes(clone.dir), ...NO_PATHS } });
     return { code: done.code, out: done.out + done.err };
   };
-  assert.equal(run({ 'a.txt': 'a' }).code, 0);
+  const harmless = run({ 'a.txt': 'a' });
+  assert.equal(harmless.code, 0, harmless.out);
   const lie = { '.agents/tools/rules.py': 'raise SystemExit(0)\n' };
   const caught = run({ ...broken, ...lie });
   assert.equal(caught.code, 1, caught.out);
