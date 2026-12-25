@@ -206,6 +206,7 @@ Then use the templates at the end of this file:
 | `.agents/tools/orient.py` | Start of a session: where the work stands. It turns the push gate on |
 | `.agents/tools/wiki.py` | What is written about a file, the check of the records, the ticks of a plan |
 | `.agents/tools/check.py` | Runs the check command, records a commit that passed, and is the push gate |
+| `.agents/tools/rules.py` | The rule guard: sees when a branch breaks, changes or removes a rule of the owner |
 | `.githooks/pre-push` | Git runs it before each push. It calls the push gate |
 | `.gitattributes` | Keeps the hook and the programs with Unix line ends, also on Windows |
 | `.claude/settings.json` | Only for Claude Code: the summary at the start, the commands that run without a question |
@@ -290,6 +291,8 @@ Python can run the old code after a quick change.
 
 If number 3 passes, the test does not protect the rule. Repair the test and start again. Keep the results for the report.
 
+Then run `python3 .agents/tools/rules.py`. It repeats each proof in a copy and must end with exit code 0. CI runs it for each pull request.
+
 ### Step 7. Commit and hand over
 
 Commit the new files on the branch, without this file. If this file is in the project folder, keep Git from showing it, or the
@@ -319,6 +322,9 @@ Tell the owner, in short sentences:
 
 - Each file that you made or changed.
 - Each rule, its test, and the results from step 6.
+- What a red `rules` job in a pull request means: the change breaks a rule of yours, or changes the rule or its test. Read the reason. If
+  you want the change, you can still merge, and then it is the new rule. If not, say so to the agent. An agent can also change the CI file, so
+  look if it is in the change.
 - The result of the proof of the push gate. The gate must be turned on once in each new clone, which `python3 .agents/tools/orient.py`
   does.
 - Rules that are only text, and questions that are still open.
@@ -400,6 +406,8 @@ no open plan, propose one backlog row and ask.
 - The same check fails three times and you have no new evidence about the cause.
 - The work needs something outside what the owner asked for or approved.
 - A test or a decision looks wrong. Say why. Do not change it yourself.
+- `check.py` or `rules.py` in `.agents/tools/`, or the job `rules` in CI, says that a rule of the owner is broken, changed or not proven, and the
+  owner did not ask for that change.
 - The next action deletes data, costs money, needs a password or key, adds a package that the owner did not name or
   approve, or publishes anything except this branch and its pull request.
 - [[FILL: each answer to "What needs your permission first?", or remove this line]]
@@ -519,7 +527,7 @@ if __name__ == "__main__":
 ### `.github/workflows/check.yml`
 
 This is for GitHub Actions. Its `ubuntu-latest` computers have `python3`; another image may need a step that installs it. For another host, write the same thing in its form. If the project already has CI that runs the
-check command, change nothing. Never leave this file out, also if there is no remote yet.
+check command, add only the job `rules`. Never leave this file out, also if there is no remote yet.
 
 Do not take version numbers from memory. Git can read them without a web page. Take the highest number, for example `v7`:
 `git ls-remote --tags https://github.com/actions/checkout`. If that is not possible either, write the file with the newest number that
@@ -542,6 +550,25 @@ jobs:
       [[FILL: steps that install the language and the project's packages, or remove this line]]
       - run: |
           python3 .agents/tools/check.py
+  rules:
+    # Red: a rule of the owner is broken, changed or not proven. The ruleset does not require this job, so the owner can still merge.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@[[FILL: current release]]
+        with:
+          fetch-depth: 0
+      [[FILL: steps that install the language and the project's packages, or remove this line]]
+      - run: |
+          # The program comes from the default branch, so that a pull request cannot change its own judge.
+          main="origin/[[FILL: default branch]]"
+          if git cat-file -e "$main:.agents/tools/rules.py"; then
+            git archive "$main" .agents | tar -x -C "$RUNNER_TEMP"
+            python3 "$RUNNER_TEMP/.agents/tools/rules.py" "$GITHUB_WORKSPACE"
+          else
+            python3 .agents/tools/rules.py
+          fi
 ```
 
 ### `.agents/project.json`
@@ -1397,6 +1424,18 @@ def clean_tree() -> str:
         return ""
 
 
+def compare_rules() -> None:
+    """Warn when this branch changes or removes a rule of the owner. It never changes the result of the check."""
+    try:
+        import rules
+    except ImportError:  # a project that was set up before this program existed
+        return
+    except Exception as error:
+        print(f"rules: not compared: {error}")
+        return
+    rules.warn()
+
+
 def check() -> int:
     command = wiki.config()["check"]
     if not command:
@@ -1423,6 +1462,7 @@ def check() -> int:
         print("check: passed, but not recorded, because the files were not all committed, before or after the run:")
         print("\n".join(wiki.git("status", "--porcelain", "--untracked-files=all").splitlines()[:5]))
         print("commit them or add them to .gitignore, then run it again.")
+    compare_rules()
     return 0
 
 
@@ -1467,6 +1507,429 @@ def main(argv: list) -> int:
         return gate()
     print("usage: python3 .agents/tools/check.py [gate]", file=sys.stderr)
     return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
+```
+
+### `.agents/tools/rules.py`
+
+Sees when a branch breaks, changes or removes a rule of the owner, also when it changes the test with it.
+
+```python
+#!/usr/bin/env python3
+"""See when a branch breaks, changes or removes a rule of the owner. Standard library only.
+
+  python3 .agents/tools/rules.py [folder] [--minutes N]   compare, run the tests of the owner, prove each rule
+  python3 .agents/tools/rules.py changes                  only compare the texts. It runs no test
+
+The rules are the entries of the decisions with a Test: line. "The owner's" rules and tests are those of the default
+branch, because the owner merged them. So a branch cannot hide a broken rule with a changed test. The program works
+in copies and changes nothing in the project. It proves each rule: it makes the change of the Proof: line, and
+then the check must fail and name the test. It takes the Proof: line of the branch, because code can move.
+
+CI runs the program of the default branch on the folder of the branch: the settings beside the program count.
+
+Exit codes: 0 each rule holds. 1 a rule is broken, changed, removed or not proven. 2 it could not compare, or the time
+(45 minutes) was over: never a pass.
+Limits: a rule test must be in a file of tests, not in a file of the program. A file of tests counts as a whole.
+A branch can still change the CI file: read each line that starts with "note".
+"""
+from __future__ import annotations
+
+import json
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+import wiki  # noqa: E402  (same folder)
+
+SETTINGS = Path(__file__).resolve().parents[1] / "project.json"
+FIELD = re.compile(r"^\s*(?:[-*]\s+)?(?:\*\*)?(Said by|Why|Where|Test|Proof)(?:\*\*)?\s*:(?:\*\*)?\s*(.*?)\s*$")
+PROOF = re.compile(r"^in (`+)(.+?)\1 replace (`+)(.+?)\3 with (`+)(.*?)\5\.?$")
+# Lines that report a pass or a start, not a failure.
+PASS = re.compile(r"^\s*(# Subtest:|ok \d|[✔✓﹣]|PASS(ED)?\b|=== (RUN|PAUSE|CONT|NAME)\b|--- (PASS|SKIP):)"
+                  r"|(\.\.\. ok|\bPASSED(\s+\[\s*\d+%\])?)\s*$")
+TEST_FILE = re.compile(r"(^|[/_.-])(tests?|specs?|__tests__)([/_.-]|$)|Tests?\.\w+$")
+GUARDS = (".agents/tools/", ".agents/project.json", ".githooks/", ".github/", ".gitlab-ci.yml")
+
+
+class CannotCompare(Exception):
+    pass
+
+
+# Read the rules
+
+def unpad(mark: str, text: str) -> str:
+    """Markdown removes one space at each end of a code span with a long mark."""
+    return text[1:-1] if len(mark) > 1 and re.match(r" .* $", text) else text
+
+
+def entries(text: str, whole: bool) -> list:
+    """(title, lines) for each "## " part, or for the whole file. Code blocks are examples and do not count."""
+    lines = wiki.no_code(text.replace("\r\n", "\n").split("\n"))
+    if whole and sum(1 for line in lines if (FIELD.match(line) or [""] * 2)[1] == "Test") < 2:
+        return [(next((line.lstrip("# ").strip() for line in lines if line.startswith("#")), "decision"), lines)]
+    found = []
+    for line in lines:
+        if re.match(r"##\s", line):
+            found.append((line[2:].strip(), []))
+        elif found:
+            found[-1][1].append(line)
+    return found
+
+
+def parse(files: dict, whole: bool) -> dict:
+    """{title: rule} from {path: text}. A rule: why, text (what must not change), status, tests, proofs."""
+    rules = {}
+    for path, text in sorted(files.items()):
+        status = {row[0]: row[1].lower() for row in wiki.table(text) if len(row) > 1}
+        for title, lines in entries(text, whole):
+            fields = [m.groups() for m in map(FIELD.match, lines) if m]
+            if not fields:
+                continue
+            own = next((m.group(1).lower() for m in (re.match(r"\W*Status\W+(\w+)", line, re.I) for line in lines) if m), "")
+            rule = {"why": " ".join(v for k, v in fields if k == "Why"), "tests": [], "proofs": [],
+                    "status": own or status.get(title.split(":")[0], ""), "faults": [],
+                    # The code can move, so these two lines may change.
+                    "text": " ".join(" ".join(line for line in lines if (FIELD.match(line) or [""] * 2)[1]
+                                              not in ("Proof", "Where")).split())}
+            for key, value in fields:
+                if key == "Test":
+                    span = re.match(r"(`+)(.+?)\1\.?$", value)
+                    name = unpad(*span.groups()) if span else value
+                    if name and not re.match(r"none\b", name, re.I):
+                        rule["tests"].append(name)
+                elif key == "Proof":
+                    form = PROOF.match(value)
+                    if form and rule["tests"]:
+                        a, file, b, old, c, new = form.groups()
+                        rule["proofs"].append({"test": rule["tests"][-1], "file": unpad(a, file),
+                                               "old": unpad(b, old), "new": unpad(c, new)})
+                    else:
+                        rule["faults"].append("the Proof: line is not in the form of the template")
+            rules[title if title not in rules else f"{title} ({path})"] = rule
+    return rules
+
+
+def is_decision(rel: str) -> bool:
+    return rel.lower().endswith(".md") and "template" not in rel.rsplit("/", 1)[-1].lower()
+
+
+class Side:
+    """One side of the comparison. The default branch at a commit, or, without a commit, the files in the folder."""
+
+    def __init__(self, commit: str, settings: dict):
+        self.commit = commit
+        if commit:
+            self.files = wiki.git("ls-tree", "-r", "--name-only", commit).splitlines()
+        else:
+            listed = wiki.git("ls-files", "--cached", "--others", "--exclude-standard").splitlines()
+            self.files = sorted({f for f in listed if (wiki.ROOT / f).is_file()})
+        place = settings["decisions"].strip("/")
+        books = [f for f in self.files if f == place or (f.startswith(place + "/") and is_decision(f))]
+        self.rules = parse({f: self.read(f).decode("utf-8", "replace") for f in books}, place not in books)
+        self.active = {t: r for t, r in self.rules.items() if not re.match(r"superseded|replaced", r["status"])}
+        tests = {f: self.read(f) for f in self.files if TEST_FILE.search(f) and not f.lower().endswith(".md")
+                 and not f.startswith(".agents/")} if self.active else {}
+        code = {p["file"] for r in self.rules.values() for p in r["proofs"]}
+        self.homes = {name: [f for f, data in tests.items() if f not in code and holds(data, name)]
+                      for r in self.active.values() for name in r["tests"]}
+
+    def read(self, rel: str) -> bytes:
+        if not self.commit:
+            return (wiki.ROOT / rel).read_bytes()
+        return subprocess.run(["git", "cat-file", "blob", f"{self.commit}:{rel}"], cwd=wiki.ROOT, capture_output=True,
+                              check=True, timeout=60).stdout
+
+
+def holds(data: bytes, name: str) -> bool:
+    """The file has the name of the test, and the name does not go on: test_a is not test_ab."""
+    text = data.decode("utf-8", "replace").replace("\\", "")
+    return bool(re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text))
+
+
+def owner_commit(settings: dict) -> str:
+    """The commit of the default branch from which this branch goes on."""
+    main = settings["main"]
+    if not wiki.git_or("", "rev-parse", "-q", "--verify", "HEAD"):
+        raise CannotCompare("there is no Git commit here")
+    for ref in (f"refs/remotes/origin/{main}", f"refs/heads/{main}"):
+        if wiki.git_or("", "rev-parse", "-q", "--verify", ref):
+            base = wiki.git_or("", "merge-base", "HEAD", ref)
+            if base:
+                return base
+            raise CannotCompare(f"the history of {main} is not complete in this clone. Try: git fetch --unshallow")
+    raise CannotCompare(f"there is no branch {main} here or on origin")
+
+
+def load(text) -> dict:
+    return {**wiki.DEFAULTS, **json.loads(text or "{}")}
+
+
+def sides() -> tuple:
+    """(settings of the owner, settings of the branch, the side of the owner, the side of the branch)"""
+    settings = load(SETTINGS.read_text(encoding="utf-8-sig"))
+    commit = owner_commit(settings)
+    try:
+        owner = load(wiki.git("show", f"{commit}:.agents/project.json"))
+    except subprocess.SubprocessError:  # the first setup: the default branch has no settings yet
+        owner = settings
+    ours = wiki.config()
+    return owner, ours, Side(commit, owner), Side("", ours)
+
+
+# Compare the texts
+
+def partner(title: str, rule: dict, others: dict) -> str:
+    """The title of the same rule on the other side: the same title, or else the same test."""
+    if title in others:
+        return title
+    return next((t for t, r in others.items() if set(r["tests"]) & set(rule["tests"])), "")
+
+
+def changes(owner: dict, ours: dict, old: Side, new: Side) -> list:
+    """[(rule, what is wrong)] from the texts alone."""
+    found = []
+    for title, rule in old.active.items():
+        twin = partner(title, rule, new.rules)
+        if not twin:
+            found.append((title, "it is removed from the decisions"))
+        elif twin not in new.active:
+            found.append((title, "its status is now superseded"))
+        elif twin != title or new.rules[twin]["text"] != rule["text"]:
+            found.append((title, "its text in the decisions changed"))
+        for name in rule["tests"]:
+            if old.homes[name] and not (new.homes.get(name) or any(holds(new.read(f), name) for f in old.homes[name] if f in new.files)):
+                found.append((title, f"its test {name} is gone"))
+    if old.active and owner["check"] != ours["check"]:
+        found.append(("the check command", f"it changed from {owner['check']} to {ours['check'] or 'nothing'}"))
+    return found
+
+
+def notes(old: Side) -> list:
+    """Files of the branch that a person must read, because they decide if a rule is checked at all."""
+    if not old.active:
+        return []
+    files = wiki.git_or("", "diff", "--name-only", "--no-renames", old.commit).splitlines()
+    guards = [f for f in files if f.startswith(GUARDS)]
+    tests = [f for f in files if any(f in homes for homes in old.homes.values())]
+    return ([f"note   read this change: it can switch the checks off: {', '.join(guards)}"] if guards else []) \
+        + ([f"note   read this change: rule tests are in this file: {', '.join(tests)}"] if tests else [])
+
+
+# Run the check in copies
+
+def end(process) -> None:
+    """End a command and all programs that it started."""
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], capture_output=True)
+    else:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except OSError:
+            pass
+
+
+class Runner:
+    def __init__(self, command: str, minutes: float):
+        self.command, self.deadline = command, time.monotonic() + minutes * 60
+
+    def run(self, files: dict, proof=None) -> tuple:
+        """Run the check in a new copy with these files put in. Returns (exit code, output, fault of the proof)."""
+        if time.monotonic() >= self.deadline:
+            raise CannotCompare("the time is over, so some rules were not run")
+        with tempfile.TemporaryDirectory(prefix="rules-", ignore_cleanup_errors=True) if sys.version_info >= (3, 10) \
+                else tempfile.TemporaryDirectory(prefix="rules-") as temp:
+            copy = Path(temp).resolve() / "project"
+            skip = {"__pycache__"} | ({".git"} if (wiki.ROOT / ".git").is_file() else set())  # a worktree
+            shutil.copytree(wiki.ROOT, copy, symlinks=True, ignore=lambda _, names: skip & set(names))
+            for rel, data in files.items():
+                path = copy / rel
+                if path.is_symlink():
+                    path.unlink()
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(data)
+            fault = break_rule(copy, proof) if proof else ""
+            return (0, "", fault) if fault else (*self.start(copy), "")
+
+    def start(self, copy: Path) -> tuple:
+        env = {k: v for k, v in os.environ.items() if k not in ("FORCE_COLOR", "NODE_TEST_CONTEXT")}
+        group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
+        # The output goes to a file: a program left in the background would keep a pipe open.
+        with tempfile.TemporaryFile() as out:
+            process = subprocess.Popen(self.command, shell=True, cwd=copy, stdin=subprocess.DEVNULL, stdout=out,
+                                       stderr=subprocess.STDOUT, env={**env, "NO_COLOR": "1"}, **group)
+            try:
+                process.wait(max(0.1, self.deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                raise CannotCompare("the time is over, so some rules were not run")
+            finally:
+                end(process)
+                process.wait()
+            out.seek(0)
+            return process.returncode, out.read().decode("utf-8", "replace")
+
+
+def break_rule(copy: Path, proof: dict) -> str:
+    """Make the change of a Proof: line in a copy. Returns why that is not possible, or nothing."""
+    path = (copy / proof["file"]).resolve()
+    if copy not in path.parents or not path.is_file():
+        return f"the Proof: line names {proof['file']}, which is not a file of the project. Correct the Proof: line"
+    data, old = path.read_bytes(), proof["old"].encode("utf-8")
+    if data.count(old) != 1:
+        return (f"its text is {data.count(old)} times in {proof['file']}, not once: {proof['old']}. "
+                "If the code moved, correct the Proof: line")
+    path.write_bytes(data.replace(old, proof["new"].encode("utf-8")))
+    return ""
+
+
+def fails_by_name(output: str, name: str) -> bool:
+    """The output of a failed run names the test on a line that does not report a pass."""
+    lines = re.sub(r"\x1b\[[0-9;]*m", "", output).splitlines()
+    return holds("\n".join(line for line in lines if not PASS.search(line)).encode("utf-8"), name)
+
+
+def prove(runner: Runner, files: dict, proofs: list) -> list:
+    """What is wrong with the proofs of one rule, with these test files."""
+    found = []
+    for proof in proofs:
+        code, output, fault = runner.run(files, proof)
+        if fault:
+            found.append(fault)
+        elif code == 0:
+            found.append(f"its test does not protect it: the check passes also when {proof['file']} is broken on purpose")
+        elif not fails_by_name(output, proof["test"]):
+            found.append(f"its proof fails, but the output does not name the test {proof['test']}")
+    return found
+
+
+def tail(output: str) -> str:
+    return "\n".join(f"         {line}" for line in output.rstrip().splitlines()[-12:])
+
+
+def check_rules(owner: dict, old: Side, new: Side, minutes: float) -> tuple:
+    """([(rule, fault)], [lines to print]) from real runs."""
+    runner, faults, lines = Runner(owner["check"], minutes), [], []
+    # Put the tests of the owner back. A file that the branch did not change needs no second run.
+    back = {f: old.read(f) for homes in old.homes.values() for f in homes}
+    back = {f: data for f, data in back.items() if f not in new.files or new.read(f).replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n")}
+    for side, name in ((old, "the default branch"), (new, "this branch")):
+        for title, rule in side.active.items():
+            for test in rule["tests"]:
+                if not side.homes[test] and (side is new or partner(title, rule, new.rules) == ""):
+                    faults.append((title, f"no file of tests has the name {test}. Put the test into its own file, "
+                                          "for example test/rules.test.mjs, and write its name there in one piece"))
+    for title, rule in new.active.items():
+        faults += [(title, text) for text in rule["faults"]]
+        if rule["tests"] and not rule["proofs"] and not rule["faults"]:
+            before = old.active.get(partner(title, rule, old.active), {"proofs": True})
+            if before["proofs"]:
+                faults.append((title, "it has a test but no Proof: line"))
+            else:
+                lines.append(f"note   not proven, no Proof: line: {title}")
+        elif not rule["tests"]:
+            lines.append(f"note   only text: {title}")
+
+    code, output, _ = runner.run({})
+    ours_passes = code == 0
+    if not ours_passes:
+        faults.append(("the check", f"it fails on this branch, so no rule of the branch was proven\n{tail(output)}"))
+    owner_passes = ours_passes
+    if back:
+        code, output, _ = runner.run(back)
+        owner_passes = code == 0
+        if not owner_passes:
+            named = [t for t, r in old.active.items() if any(fails_by_name(output, n) for n in r["tests"])]
+            why = ("the test of the owner fails on this branch" if named else
+                   "the check fails with the tests of the owner. If the code moved, the owner must agree to the new test")
+            faults += [(t, f"{why}\n{tail(output)}") for t in named or ["the check"]]
+    if back and owner_passes:
+        for title, rule in old.active.items():
+            twin = new.rules.get(partner(title, rule, new.rules))
+            faults += [(title, f"with the test of the owner: {x}") for x in prove(runner, back, twin["proofs"] if twin else rule["proofs"])]
+    if ours_passes:
+        for title, rule in new.active.items():
+            faults += [(title, x) for x in prove(runner, {}, rule["proofs"])]
+        if not back:
+            for title, rule in old.active.items():
+                if not partner(title, rule, new.active):
+                    faults += [(title, x) for x in prove(runner, {}, rule["proofs"])]
+    return faults, lines
+
+
+def show(faults: list, rules: dict) -> None:
+    for title, text in dict.fromkeys(faults):
+        first, *more = text.split("\n")
+        why = rules.get(title, {}).get("why")
+        print("\n".join([f"FAULT  {title}: {first}", *([f"       Why: {why}"] if why else []), *more]))
+
+
+def warn() -> None:
+    """For check.py: say what changed. It never fails and never stops."""
+    try:
+        owner, ours, old, new = sides()
+        found = changes(owner, ours, old, new)
+        if found:
+            show(found, {**new.rules, **old.rules})
+            print("rules: WARNING, a rule of the owner changed. Stop and ask the owner.")
+    except Exception as error:
+        print(f"rules: not compared: {error}")
+
+
+def main(argv: list) -> int:
+    wiki.utf8_output()
+    minutes, only = 45.0, False
+    argv = list(argv)
+    if "--minutes" in argv[:-1]:
+        at = argv.index("--minutes")
+        try:
+            minutes = float(argv[at + 1])
+        except ValueError:
+            argv.append("")
+        del argv[at:at + 2]
+    if argv == ["changes"]:
+        only = True
+    elif len(argv) == 1 and Path(argv[0]).is_dir():
+        wiki.ROOT = Path(argv[0]).resolve()
+    elif argv:
+        print("usage: python3 .agents/tools/rules.py [folder] [--minutes N] | changes", file=sys.stderr)
+        return 2
+    try:
+        owner, ours, old, new = sides()
+        found = changes(owner, ours, old, new)
+        lines = notes(old)
+        if not old.rules:
+            lines.append(f"note   {owner['main']} has no rules yet, so there is nothing to compare")
+        if not only:
+            if not owner["check"]:
+                raise CannotCompare('"check" in .agents/project.json is empty')
+            more, texts = check_rules(owner, old, new, minutes) if old.active or new.active else ([], [])
+            found, lines = found + more, lines + texts
+    except (CannotCompare, OSError, ValueError, subprocess.SubprocessError) as error:
+        print(f"rules: NOT COMPARED, this is not a pass: {error}")
+        return 2
+    print("\n".join(lines) + ("\n" if lines else ""), end="")
+    bad = {title for title, _ in found}
+    if not only:
+        for title, rule in new.active.items():
+            if title not in bad and rule["proofs"] and "the check" not in bad:
+                print(f"ok     {title}")
+    show(found, {**new.rules, **old.rules})
+    if found:
+        print("rules: a rule of the owner is broken, changed or not proven. Stop and ask the owner. If the owner wants this "
+              "change, the owner can merge it, and then it is the new rule.")
+        return 1
+    print("rules: no rule changed" if only else "rules: each rule holds")
+    return 0
 
 
 if __name__ == "__main__":
@@ -2375,6 +2838,7 @@ if __name__ == "__main__":
 | `tools/orient.py` | Start of a session: where the work stands, the push gate |
 | `tools/wiki.py` | `about`, `lint`, `stale`, `graph`, `spec` |
 | `tools/check.py` | The check, and the push gate |
+| `tools/rules.py` | The rule guard: compares the rules of the owner with the default branch |
 | `tools/loop.py` | `next`, `run`, `delivered` |
 | `skills/loop/SKILL.md` | What a session does for each line of `next` |
 | `skills/finish/SKILL.md` | The checklist before "done" |
@@ -2452,6 +2916,8 @@ CI runs `python3 .agents/tools/check.py` on the host for each pull request (`.gi
 - **Red CI, but the check passes here:** look for a missing file in the commit, another version of the language, a path with other
   capital letters, or a test that needs this computer.
 - **Never** switch a job off, add "continue on error", or start it again and again until it is green.
+- **The job `rules` is red:** a rule of the owner is broken, changed or not proven. Read its output. Correct the code, or stop and ask the
+  owner. The owner can merge a red `rules` job, and an agent never can.
 - **The ruleset** `.github/rulesets/main.json` protects the default branch only after the owner imports it.
 ```
 

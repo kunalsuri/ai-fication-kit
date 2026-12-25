@@ -37,7 +37,7 @@ export const TESTS = Object.fromEntries(Object.entries({
   'tools/gate.mjs': 'gate properties', 'tools/mutate.mjs': 'mutate', 'tools/orient.mjs': 'orient',
   'tools/run.mjs': 'run run-record', 'tools/spec.mjs': 'spec properties', 'tools/sync.mjs': 'sync properties',
   '.agents/tools/check.py': 'harness python-properties', '.agents/tools/loop.py': 'loop loop-run python-properties full-setup',
-  '.agents/tools/orient.py': 'harness',
+  '.agents/tools/orient.py': 'harness', '.agents/tools/rules.py': 'rule-guard rule-guard-setup',
   '.agents/tools/wiki.py': 'loop-wiki python-properties harness loop full-setup',
 }).map(([program, names]) => [program, names.split(' ').map((name) => `${name}.test.mjs`)]));
 

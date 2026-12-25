@@ -179,6 +179,7 @@ new session for each new task, and stop the agent when it tries the same thing a
 | The agent changes files before you approved the plan | Stop it. Write: "Undo your changes. Go back to step 3 of starter.md" |
 | You do not understand a question | Write: "Explain this in simple words, with an example from my project" |
 | "The check did not pass on this commit" | Commit, run `python3 .agents/tools/check.py`, then push again |
+| The job `rules` is red | The change touches one of your rules. Read the reason. Merge only if you want the rule to change |
 | The check is red | Write: "Explain why it fails. Do not change the test" |
 | You want to go back | Write: "Show me the commits. How do I go back without losing work?" Read the answer before you say yes |
 

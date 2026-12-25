@@ -73,7 +73,8 @@ function sample(t) {
     'docs/dev/backlog.md': small('docs/dev/backlog.md'),
     '.github/rulesets/main.json': small('.github/rulesets/main.json', [['name of the CI job, for example check', 'check']]),
     '.github/workflows/check.yml': small('.github/workflows/check.yml', [['default branch', 'main'],
-      ['current release', 'v0'], ['steps that install the language and the project\'s packages, or remove this line', 'x']]),
+      ['default branch', 'main'], ['current release', 'v0'], ['current release', 'v0'], ['steps that install the language and the project\'s packages, or remove this line', 'x'], 
+      ['steps that install the language and the project\'s packages, or remove this line', 'x']]),
     'CLAUDE.md': small('CLAUDE.md'),
     'AGENTS.md': mergeAgents(small('AGENTS.md', [
       ['one or two sentences: what the project does and for whom', 'It computes the tax of invoices for Maria.'],

@@ -24,8 +24,10 @@ down, and turns the important ones into tests that were seen to fail.
   ruleset file for GitHub. After the setup, "Go on" continues the open plan.
 - The setup first asks for the size: Small or Full. Full gives a repository in the style of local-ai-launchpad: a wiki, a roadmap,
   a feature list, a file map, a log, rules for areas, reference pages, more skills and a loop. The page `docs/small-or-full.md` shows both.
-- Four Python programs for a project: `orient.py`, `wiki.py`, `check.py` and, for Full, `loop.py`. The loop starts a new agent session
+- Python programs for a project: `orient.py`, `wiki.py`, `check.py` and, for Full, `loop.py`. The loop starts a new agent session
   for each step of an approved roadmap and stops when the work is done, when an agent has a question, or at a limit.
+- `rules.py`, the rule guard of a project. It tests a branch with the rule tests of the default branch, so a changed test cannot hide a
+  broken rule. CI runs it as a second job, which warns and does not block the merge.
 - `tools/mutate.mjs` puts small faults into a copy of a program and lists those that no test sees. Property tests with a fixed seed
   check the push gate against a real `bash`, and plans, pushes, links and the loop against simple rules.
 

@@ -1,9 +1,8 @@
 <!-- Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved. -->
 # Spec: a project notices when a rule of its owner gets weaker
 
-Status: draft
-
-On 2026-12-25 the owner chose this feature from a list of ideas. The owner has not approved this plan yet.
+Status: approved, 2026-12-25. The owner chose "Approve: warn only" to the question "Approve the rule guard spec, and choose what a red
+result does?" So answer A below is the decision.
 
 ## Objective
 
@@ -30,7 +29,7 @@ Not included:
 - Protection against an agent that wants to cheat. See Limits.
 - Rules that are only text, for example "ask before a new package".
 - Projects that were set up before. They have no way to update yet (B-03).
-- A setting that stops the merge. See the question for the owner.
+- A setting that stops the merge. The owner chose a warning.
 
 ## Design
 
@@ -57,11 +56,11 @@ Not included:
 **On the computer,** `check.py` runs step 5 only, because it needs no test run. It prints a warning and does not fail.
 `AGENTS.md` says: if `rules.py` reports a rule, stop and ask the owner.
 
-## Question for the owner
+## Question for the owner (answered: A)
 
 **What does a red `rules` job do to the merge?** The owner sometimes wants to change a rule, so there must be a way through.
 
-- **A. It warns (proposed).** The job is red, but the ruleset does not require it. The owner reads the reason and can merge. After
+- **A. It warns (chosen).** The job is red, but the ruleset does not require it. The owner reads the reason and can merge. After
   the merge the new rule is the rule. It needs no extra setting.
 - **B. It blocks.** The ruleset also requires `rules`. To change a rule, the owner must have the right to go around the ruleset. This is
   stronger, but a student can lock themselves out, and an agent that uses the owner's account can have the same right.

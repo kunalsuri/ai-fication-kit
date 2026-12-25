@@ -23,7 +23,7 @@ Read this first. Where the work stands: `node tools/orient.mjs`. What is known a
 - [Log](log.md)
 - [Specs](specs/README.md). Active: [v0.4](specs/v0.4-starter-and-harness.md), [student start](specs/student-start.md),
   [autonomy](specs/launchpad-autonomy.md), [Small or Full](specs/small-or-full.md),
-  [deep tests](specs/deep-tests.md). Draft: [rule guard](specs/rule-guard.md)
+  [deep tests](specs/deep-tests.md), [rule guard](specs/rule-guard.md)
 - [Lessons from local-ai-launchpad](lessons-learnt/launchpad-golden-standard.md): why the harness looks like this
 - [How the kit changed in 2026](../reports/evolution-2026.md)
 - [Does the kit work? A simulation](../reports/simulation-2026.md)

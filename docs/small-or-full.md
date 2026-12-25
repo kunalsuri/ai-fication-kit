@@ -82,6 +82,7 @@ CLAUDE.md                               .agents/README.md           what is in t
     orient.py        session start      .agents/skills/ledger-pass/ writes the memory at the end
     wiki.py          about, lint, ticks .agents/skills/wiki-lint/   how to repair the wiki
     check.py         check, push gate   docs/dev/
+    rules.py         the rule guard
   skills/finish/     before "done"        README.md, index.md       how the memory works, where to begin
   skills/review/     how to review        wiki/                     one page for each important part
 .githooks/pre-push   the push gate        roadmap.md                the features, and which ones you approved

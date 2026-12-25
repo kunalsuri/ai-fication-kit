@@ -51,6 +51,16 @@ whether the check passed, and continues from there.
 **When a rule test fails** in later work, do not let the agent change the test. Either the change is wrong, or the rule is old. If
 the rule is old, say so. The agent then writes a new decision, marks the old one as replaced, and changes the test with it.
 
+**When the job `rules` is red in a pull request,** the change breaks a rule of yours, or it changes the rule or its test. The output gives
+the rule and your reason. The job tests the new code with the rule tests that you merged before, so a changed test cannot hide a broken
+rule.
+
+- You did not want this: do not merge. Tell the agent to keep the rule.
+- You wanted this: you can still merge. After the merge, the new text and test are the rule, and the job is green again.
+- It says "not compared" or "not run": nothing was shown. That is not a pass.
+
+It is a help, not a wall. A line that starts with `note` names changed files that can switch the checks off, such as the CI file. Read them.
+
 **When an agent makes a mistake that you must correct,** ask yourself: could it know better? If not, tell it the fact and
 ask for an entry and a test.
 
