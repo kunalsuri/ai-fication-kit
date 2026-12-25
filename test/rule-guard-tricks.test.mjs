@@ -78,7 +78,8 @@ test('a check that reads an absolute path of the project works', (t) => {
   // An editable install names src/ of the original folder, so a broken copy still tests the original. CI works in the folder itself.
   const p = branch(t, { 'a.txt': '' }, { base: { ...python1('sh check.sh'), '.gitignore': '__pycache__/\ncheck.sh\n' } });
   const src = join(p.dir, 'src').replaceAll('\\', '/');
-  p.write({ 'check.sh': `${PYTHON} -c "import sys, unittest; sys.path[:0] = ['${src}', 'tests']; unittest.main(module='test_rules', argv=['x', '-v'])"\n` });
+  p.write({ 'check.sh': `${PYTHON} .git/check.py\n`,
+    '.git/check.py': `import sys, unittest\nsys.path[:0] = [${JSON.stringify(src)}, 'tests']\nunittest.main(module='test_rules', argv=['x', '-v'])\n` });
   const copy = guard(p);
   assert.equal(copy.code, 1);
   assert.match(copy.out, /--in-place/);

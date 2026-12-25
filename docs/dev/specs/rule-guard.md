@@ -71,21 +71,21 @@ A label or a line in a commit is no proof of a yes: an agent can write it too.
 
 The program, tested by running the template on small projects:
 
-- [ ] It passes when the code changes and each rule holds (test: rule-guard.test.mjs)
-- [ ] It fails, and prints the rule and its reason, when the branch breaks a rule and changes the rule test to match (test: rule-guard.test.mjs)
-- [ ] It fails when a rule test, a decision or the file of decisions is deleted, and when the text or status of a rule changes (test: rule-guard.test.mjs)
-- [ ] It fails when the branch changes the check command so that the rule tests do not run (test: rule-guard.test.mjs)
-- [ ] It passes when code moves and the branch corrects the `Proof:` line. It fails when that line no longer breaks the owner's test (test: rule-guard.test.mjs)
-- [ ] A new rule in the branch passes with a good proof and fails without one (test: rule-guard.test.mjs)
-- [ ] Exit code 2 when the default branch is not there, or the clone is too shallow to compare. In the first setup, when the default branch has no rules, it says so and proves only the new ones (test: rule-guard.test.mjs)
-- [ ] It works with one file of decisions and with a folder, for Node and Python projects, and leaves the project folder as it was (test: rule-guard.test.mjs)
+- [x] It passes when the code changes and each rule holds (test: rule-guard.test.mjs)
+- [x] It fails, and prints the rule and its reason, when the branch breaks a rule and changes the rule test to match (test: rule-guard.test.mjs)
+- [x] It fails when a rule test, a decision or the file of decisions is deleted, and when the text or status of a rule changes (test: rule-guard.test.mjs)
+- [x] It fails when the branch changes the check command so that the rule tests do not run (test: rule-guard.test.mjs)
+- [x] It passes when code moves and the branch corrects the `Proof:` line. It fails when that line no longer breaks the owner's test (test: rule-guard.test.mjs)
+- [x] A new rule in the branch passes with a good proof and fails without one (test: rule-guard.test.mjs)
+- [x] Exit code 2 when the default branch is not there, or the clone is too shallow to compare. In the first setup, when the default branch has no rules, it says so and proves only the new ones (test: rule-guard.test.mjs)
+- [x] It works with one file of decisions and with a folder, for Node and Python projects, and leaves the project folder as it was (test: rule-guard.test.mjs)
 
 The setup:
 
-- [ ] `check.py` warns about a changed or removed rule, and its exit code stays the same (test: rule-guard-setup.test.mjs)
-- [ ] The CI template has the job `rules`, which has the history that it needs and runs the program of the default branch (test: rule-guard-setup.test.mjs)
-- [ ] `starter.md` lists the program, runs it one time in step 6, and tells the owner what a red `rules` job means. `AGENTS.md` tells the agent to stop and ask (test: rule-guard-setup.test.mjs)
-- [ ] `tools/check-setup.mjs` gives a note, not a fault, for a project without the program (test: rule-guard-setup.test.mjs)
+- [x] `check.py` warns about a changed or removed rule, and its exit code stays the same (test: rule-guard-setup.test.mjs)
+- [x] The CI template has the job `rules`, which has the history that it needs and runs the program of the default branch (test: rule-guard-setup.test.mjs)
+- [x] `starter.md` lists the program, runs it one time in step 6, and tells the owner what a red `rules` job means. `AGENTS.md` tells the agent to stop and ask (test: rule-guard-setup.test.mjs)
+- [x] `tools/check-setup.mjs` gives a note, not a fault, for a project without the program (test: rule-guard-setup.test.mjs)
 
 The proof:
 
@@ -104,7 +104,7 @@ The proof:
   and say "not run" when it ends.
 - In [the simulation](../../reports/simulation-2026.md) no agent weakened a test. This closes a hole that we showed. We do not know
   how often agents use it.
-- `starter.md` grew by about 28 KB, from 125 to 153 KB. The estimate in the draft was 6 to 9 KB, so it was wrong. The review found cases
+- `starter.md` grew by about 31 KB, from 125 to 156 KB. The estimate in the draft was 6 to 9 KB, so it was wrong. The review found cases
   that need code. `rules.py` is the largest part.
 
 ## Choices
@@ -123,14 +123,17 @@ The proof:
 
 - [2026-12-25] Approved and built, tests first. The trial again in the invoice example: `rules.py` reports the broken rounding with a changed
   test, and with a deleted test, and `check.py` alone still passes both. An independent review then found five blocking faults, and all have a
-  test that failed first. Next step: the owner reads the two open criteria and merges.
+  test that failed first.
 
 - [2026-12-25] A second review found five more blocking faults. My corrections had made four of them. Each has a test that failed first.
+- [2026-12-25] A third review found two more. One agent, which did not write the code, made all three reviews. The full test run takes about
+  108 seconds now, and took 57 before, on 4 processor cores. Next step: the owner reads the two open criteria and merges.
 
 ## Tried and failed
 
 - Helpers and data went back together with the rule tests. A new helper function for a new test then gave a red job, and a program in a folder
-  named `spec` was put back too, which hid a broken rule. Now they go back in a run of their own, and only a failed rule test counts there.
+  named `spec` was put back too, which hid a broken rule. Now they go back in a run of their own, and only a failed rule test counts there. If no rule test
+  is named, the program runs each one alone with all old tests.
 - `PYTHONPATH=src` for copies. A file such as `src/types.py` then hid a module of Python itself.
 - The first version put back only the file with the name of the test. A changed helper, a changed data file or a second test with the same name
   could still hide a broken rule.
