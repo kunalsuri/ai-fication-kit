@@ -1,0 +1,118 @@
+<!-- Copyright (c) 2026 Kunal Suri (CEA LIST). All rights reserved. -->
+# Spec: a project notices when a rule of its owner gets weaker
+
+Status: draft
+
+On 2026-12-25 the owner chose this feature from a list of ideas. The owner has not approved this plan yet.
+
+## Objective
+
+An agent can change the code and the rule test together. Then the check of the project passes. We tried this on 2026-12-25 with
+scripted changes in a copy of [the invoice example](../../../examples/invoice/README.md), with `check.py` and `wiki.py` from
+`starter.md`:
+
+| Change | `check.py` | Push gate |
+| --- | --- | --- |
+| Break the rounding | Fails | Stops the push |
+| Break the rounding, and change the rule test to the wrong result | Passes | Lets it through |
+| Then delete the rule test | Passes | Lets it through |
+
+`tools/check-setup.mjs` sees the last two, but it is a tool of the kit. No program in the user's project sees them.
+
+After this work, the project has one more program, `.agents/tools/rules.py`. It tests the new code with **the rule tests of the
+default branch**, which the owner has merged. A changed test in the branch cannot hide a broken rule.
+
+Example: an agent "repairs" Maria's rounding and changes the rule test from 18 to 19. The program puts Maria's test back in a
+temporary copy and runs the check. The test fails. The pull request shows a red `rules` job with the rule and Maria's reason.
+
+Not included:
+
+- Protection against an agent that wants to cheat. See Limits.
+- Rules that are only text, for example "ask before a new package".
+- Projects that were set up before. They have no way to update yet (B-03).
+- A setting that stops the merge. See the question for the owner.
+
+## Design
+
+**`rules.py` compares the branch with the default branch.** It works in temporary copies and never changes the project.
+
+1. It reads the rules from the decisions of the default branch: each entry with a `Test:` name and a `Proof:` line.
+2. It makes a copy of the branch. It puts these things from the default branch into the copy: each file that holds a rule test, and
+   the check command.
+3. It runs the check in the copy. The check must pass. This finds a broken rule, also when the branch changed or deleted its test.
+4. For each rule it makes the change of the `Proof:` line in a new copy. The check must fail and name the test. This finds a test
+   command that runs nothing. It takes the `Proof:` line **of the branch**. So an agent can correct that line after it moved code, and
+   the owner's test still decides. This closes an open point of [the autonomy spec](launchpad-autonomy.md).
+5. It names each rule that is gone from the decisions, or has another text or status, and each rule test that is gone.
+6. It also proves the rules that are new in the branch.
+
+| Exit code | Meaning |
+| --- | --- |
+| 0 | Each rule holds, and no rule was changed or removed |
+| 1 | A rule is broken, changed, removed or not proven. The output gives the rule and its reason |
+| 2 | It could not compare, for example because the default branch is not in this clone. Never a pass |
+
+**CI** gets a second job, `rules`, for pull requests. It takes `rules.py` from the default branch, not from the branch that it tests.
+
+**On the computer,** `check.py` runs step 5 only, because it needs no test run. It prints a warning and does not fail.
+`AGENTS.md` says: if `rules.py` reports a rule, stop and ask the owner.
+
+## Question for the owner
+
+**What does a red `rules` job do to the merge?** The owner sometimes wants to change a rule, so there must be a way through.
+
+- **A. It warns (proposed).** The job is red, but the ruleset does not require it. The owner reads the reason and can merge. After
+  the merge the new rule is the rule. It needs no extra setting.
+- **B. It blocks.** The ruleset also requires `rules`. To change a rule, the owner must have the right to go around the ruleset. This is
+  stronger, but a student can lock themselves out, and an agent that uses the owner's account can have the same right.
+
+A label or a line in a commit is no proof of a yes: an agent can write it too.
+
+## Acceptance criteria
+
+The program, tested by running the template on small projects:
+
+- [ ] It passes when the code changes and each rule holds (test: rule-guard.test.mjs)
+- [ ] It fails, and prints the rule and its reason, when the branch breaks a rule and changes the rule test to match (test: rule-guard.test.mjs)
+- [ ] It fails when a rule test, a decision or the file of decisions is deleted, and when the text or status of a rule changes (test: rule-guard.test.mjs)
+- [ ] It fails when the branch changes the check command so that the rule tests do not run (test: rule-guard.test.mjs)
+- [ ] It passes when code moves and the branch corrects the `Proof:` line. It fails when that line no longer breaks the owner's test (test: rule-guard.test.mjs)
+- [ ] A new rule in the branch passes with a good proof and fails without one (test: rule-guard.test.mjs)
+- [ ] Exit code 2 when the default branch is not there, or the clone is too shallow to compare. In the first setup, when the default branch has no rules, it says so and proves only the new ones (test: rule-guard.test.mjs)
+- [ ] It works with one file of decisions and with a folder, for Node and Python projects, and leaves the project folder as it was (test: rule-guard.test.mjs)
+
+The setup:
+
+- [ ] `check.py` warns about a changed or removed rule, and its exit code stays the same (test: rule-guard-setup.test.mjs)
+- [ ] The CI template has the job `rules`, which has the history that it needs and runs the program of the default branch (test: rule-guard-setup.test.mjs)
+- [ ] `starter.md` lists the program, runs it one time in step 6, and tells the owner what a red `rules` job means. `AGENTS.md` tells the agent to stop and ask (test: rule-guard-setup.test.mjs)
+- [ ] `tools/check-setup.mjs` gives a note, not a fault, for a project without the program (test: rule-guard-setup.test.mjs)
+
+The proof:
+
+- [ ] The three changes of the table above are tried again in the invoice example, and `rules.py` reports the last two. The record is in the pull request (owner reads)
+- [ ] The text about a red `rules` job is easy to understand (owner reads)
+
+## Limits
+
+- An agent can still change the CI file, so that the job does not run. Only the owner's reading of the change and the settings of the
+  host protect that file. The report to the owner must say this.
+- A file with rule tests comes from the default branch as a whole. If normal tests are in the same file, a normal change can give a red
+  job. The templates already put the rule tests into their own file.
+- It costs one run of the check, and one more for each rule. So it runs in CI and not before each commit. For a check of 5
+  minutes and 10 rules this is almost an hour, more than the 15 minutes of the CI template. The build must set a fitting time limit
+  and say "not run" when it ends.
+- In [the simulation](../../reports/simulation-2026.md) no agent weakened a test. This closes a hole that we showed. We do not know
+  how often agents use it.
+- `starter.md` grows, probably by 6 to 9 KB (an estimate). It is about 125 KB now.
+
+## Choices
+
+- A new program, and not a part of `check.py`: CI must take it alone from the default branch.
+- The name of the test is the key of a rule, because a project with its own form of decisions may have no `D-nn` numbers.
+
+## Progress
+
+- [2026-12-25] Draft, with the trial in the table. No code is written. Next step: the owner's approval and the answer to the question.
+
+## Tried and failed
