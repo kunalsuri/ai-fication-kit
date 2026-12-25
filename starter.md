@@ -1562,8 +1562,7 @@ PROOF = re.compile(r"^in (`+)(.+?)\1 replace (`+)(.+?)\3 with (`+)(.*?)\5\.?$")
 # Lines that report a pass or a start, not a failure.
 PASS = re.compile(r"^\s*(# Subtest:|ok \d|[✔✓﹣]|PASS(ED)?\b|=== (RUN|PAUSE|CONT|NAME)\b|--- (PASS|SKIP):)"
                   r"|(\.\.\. ok|\bPASSED(\s+\[\s*\d+%\])?)\s*$")
-TEST_FILE = re.compile(r"(^|[/_.-])(tests?|specs?|__tests__)([/_.-]|$)|Tests?\.\w+$")
-TEST_NAME = re.compile(r"(^|/)(test_[^/]*|[^/]*([_.-](test|spec)|Tests?)\.\w+)$")  # a file with tests, not a helper
+TEST_FILE = re.compile(r"(^|[/_.-])(tests?|testdata|specs?|__tests__)([/_.-]|$)|Tests?\.\w+$")
 SKIPPED = re.compile(r"\.\.\.\s*(skipped|expected failure|ignored)\b|#\s*(?i:skip|todo)\b|\b(SKIPPED|XFAIL)\b|\((?i:skipped)\b")
 ENDED = re.compile(r"^(superseded|replaced|rejected|deprecated|withdrawn)")
 GUARDS = (".agents/tools/", ".agents/project.json", ".githooks/", ".github/", ".gitlab-ci.yml")
@@ -1581,7 +1580,7 @@ def unpad(mark: str, text: str) -> str:
 
 
 def tests_in(lines: list) -> int:
-    return sum(1 for line in lines if key_of(line) == "Test" and "`" in line)  # "Test: the name" is a sentence
+    return sum(1 for line in lines if key_of(line) == "Test" and re.match(r"\s*[-*]\s|.*`", line))  # else it is a sentence
 
 
 def key_of(line: str) -> str:
@@ -1673,9 +1672,9 @@ class Side:
                       for r in self.active.values() for name in r["tests"]}
 
     def helpers(self, code: set) -> set:
-        """The helpers and data in test folders that the rule tests name. Not other tests, and not files of the program."""
+        """The other files in test folders that the rule tests name. Not files of the program."""
         found, new = set(), {f for homes in self.homes.values() for f in homes}
-        others = [f for f in self.tests if not TEST_NAME.search(f) and f not in code]
+        others = [f for f in self.tests if f not in code and f not in new]
         while new:
             text = b"\n".join(self.tests[f] for f in new)
             new = {f for f in others if f not in found and (
@@ -1806,6 +1805,16 @@ class Runner:
     def __init__(self, command: str, minutes: float, in_place: bool):
         self.command, self.deadline, self.in_place = command, time.monotonic() + minutes * 60, in_place
 
+    def one(self, words: list, name: str, files: dict) -> bool:
+        """Run one test by its name with these files put in. True when it ran and passed."""
+        command = [word.replace("{name}", name) for word in words]
+        whole, self.command = self.command, [shutil.which(command[0]) or command[0], *command[1:]]
+        try:
+            code, output, _ = self.run(files)
+        finally:
+            self.command = whole
+        return code == 0 and wiki.ran(output, name) == "pass"
+
     def run(self, files: dict, proof=None) -> tuple:
         """Run the check with these files put in. Returns (exit code, output, fault of the proof)."""
         if time.monotonic() >= self.deadline:
@@ -1843,7 +1852,7 @@ class Runner:
         group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
         # The output goes to a file: a program left in the background would keep a pipe open.
         with tempfile.TemporaryFile() as out:
-            process = subprocess.Popen(self.command, shell=True, cwd=copy, stdin=subprocess.DEVNULL, stdout=out,
+            process = subprocess.Popen(self.command, shell=isinstance(self.command, str), cwd=copy, stdin=subprocess.DEVNULL, stdout=out,
                                        stderr=subprocess.STDOUT, env={**env, "NO_COLOR": "1"}, **group)
             try:
                 process.wait(max(0.1, self.deadline - time.monotonic()))
@@ -1904,7 +1913,7 @@ def tail(output: str) -> str:
     return "\n".join(f"         {line}" for line in output.rstrip().splitlines()[-12:])
 
 
-def check_rules(old: Side, new: Side, runner: Runner) -> tuple:
+def check_rules(old: Side, new: Side, runner: Runner, one_test: list) -> tuple:
     """([(rule, fault)], [lines to print]) from real runs."""
     faults, lines = [], []
     def changed(files) -> dict:
@@ -1951,11 +1960,20 @@ def check_rules(old: Side, new: Side, runner: Runner) -> tuple:
             faults += [(t, f"{why}\n{tail(output)}") for t in named or ["the check"]]
     if helpers and owner_passes:
         code, output, _ = runner.run({**back, **helpers})
-        named = [t for t, r in old.active.items() if any(fails_by_name(output, n) for n in r["tests"])] if code else []
+        named = [t for t, r in old.active.items() if any(fails_by_name(output, n) for n in r["tests"])]
         names = ", ".join(sorted(helpers))
-        faults += [(t, f"the test of the owner fails with the old {names}\n{tail(output)}") for t in named]
         if code and not named:
-            lines.append(f"note   the check fails with the old {names}, but no rule test fails. New tests can need the new files. Read this change")
+            # New tests can need the new files, and then maybe no rule test ran. So take all old tests, and no new one.
+            all_old = {**changed(set(old.tests) - old.code - new.code),
+                       **{f: None for f in new.tests if f not in old.files and f not in new.code}}
+            if one_test:
+                named = [t for t, r in old.active.items() if not all(runner.one(one_test, n, all_old) for n in r["tests"])]
+            else:
+                code, output, _ = runner.run(all_old)
+                named = [t for t, r in old.active.items() if any(fails_by_name(output, n) for n in r["tests"])]
+                if code and not named:
+                    faults.append(("the check", f"it fails with the old tests, and does not show if the rules hold\n{tail(output)}"))
+        faults += [(t, f"the test of the owner fails, or does not run, with the old {names}") for t in named if code]
     if back and owner_passes:
         for title, rule in old.active.items():
             twin = new.rules.get(partner(title, rule, new.rules))
@@ -2027,7 +2045,7 @@ def main(argv: list) -> int:
         if not only:
             if not owner["check"]:
                 raise CannotCompare('"check" in .agents/project.json is empty')
-            more, texts = check_rules(old, new, Runner(owner["check"], minutes, in_place))
+            more, texts = check_rules(old, new, Runner(owner["check"], minutes, in_place), owner["one_test"])
             found, lines = found + more, lines + texts
     except KeyboardInterrupt:
         print("rules: NOT COMPARED, this is not a pass: it was stopped")

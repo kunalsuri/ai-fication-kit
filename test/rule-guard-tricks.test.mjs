@@ -194,3 +194,41 @@ test('--in-place puts the files back when it is stopped, and keeps the right to 
   assert.equal(guard(q, ['--in-place']).code, 0);
   assert.equal(q.git('status', '--porcelain'), '');
 });
+
+test('a new test that needs the new helper does not hide a weak helper', (t) => {
+  const made = (one) => JSON.stringify({ ...JSON.parse(settings({ check: `${PYTHON} run.py`, one_test: one })) });
+  // As pytest: a file that cannot be imported stops all tests, and no test is named.
+  const run = `import glob, os, sys, unittest
+sys.path[:0] = ['src', 'tests']
+sys.dont_write_bytecode = True
+names = [os.path.basename(f)[:-3] for f in sorted(glob.glob('tests/test_*.py'))]
+for name in names:
+    __import__(name)
+suite = unittest.defaultTestLoader
+suite.testNamePatterns = ['*' + a + '*' for a in sys.argv[1:]] or None
+sys.exit(not unittest.TextTestRunner(verbosity=2).run(suite.loadTestsFromNames(names)).wasSuccessful())
+`;
+  const rule = `${UNIT.replace('import unittest\n', 'import unittest\n\nfrom helpers import RIGHT\n').replace(', 18)', ', RIGHT)')}`;
+  const more = 'import unittest\n\nfrom helpers import more\n\n\nclass More(unittest.TestCase):\n    def test_more(self):\n        self.assertEqual(more(), 2)\n';
+  const bad = 'def tax(net):\n    return net * 19 // 100 + 1\n';
+  const proof = { [DECISIONS]: book([entry({ name: 'test_down', proof: 'in `src/shop.py` replace `// 100` with `// 100 + 5`' })]) };
+  const helper = (right, text = '') => ({ 'tests/helpers.py': `RIGHT = ${right}\n${text}` });
+  for (const one of [[...python(), 'run.py', '{name}'], []]) {
+    const base = { ...python1('x', { 'run.py': run, 'tests/test_rules.py': rule, ...helper(18), ...proof }), '.agents/project.json': made(one) };
+    const added = 'def more():\n    return 2\n';
+    const out = gives(t, 1, { 'src/shop.py': bad, ...helper(19, added), 'tests/test_more.py': more }, { base });
+    assert.match(out, /FAULT +D-01.*test of the owner fails/);
+    gives(t, 0, { ...helper(18, added), 'tests/test_more.py': more }, { base });
+  }
+});
+
+test('data and helpers with a name like a test are put back too', (t) => {
+  const rule = { [RULES]: `${HEAD}import { readFileSync } from 'node:fs';\nimport { tax } from '../tax.mjs';
+test('tax is rounded down', () => assert.equal(tax(99), JSON.parse(readFileSync(new URL('./test_cases.json', import.meta.url)))));\n` };
+  gives(t, 1, { 'tax.mjs': BROKEN, ...PROOF, 'test/test_cases.json': '19' }, { base: { ...rule, 'test/test_cases.json': '18' } });
+});
+
+test('a rule under a wrong heading is seen without backticks too', (t) => {
+  const deep = `# Decisions\n\n${entry().replace('## ', '### ').replace('`tax is rounded down`', 'tax is rounded down')}`;
+  gives(t, 2, { 'a.txt': '' }, { base: { [DECISIONS]: deep } });
+});
