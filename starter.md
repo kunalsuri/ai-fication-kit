@@ -292,6 +292,7 @@ Python can run the old code after a quick change.
 If number 3 passes, the test does not protect the rule. Repair the test and start again. Keep the results for the report.
 
 Then run `python3 .agents/tools/rules.py`. It repeats each proof in a copy and must end with exit code 0. CI runs it for each pull request.
+If the tools keep the absolute path of the project, as `pip install -e` does, a copy shows nothing. Then commit first, and run it with `--in-place`.
 
 ### Step 7. Commit and hand over
 
@@ -1525,8 +1526,8 @@ Sees when a branch breaks, changes or removes a rule of the owner, also when it 
   python3 .agents/tools/rules.py changes                  only compare the texts. It runs no test
 
 The rules are the entries of the decisions with a Test: line. "The owner's" rules and tests are those of the default
-branch, because the owner merged them. The program puts them back, with the files in test folders that they name, and
-runs the check. So a branch cannot hide a broken rule with a changed test. Then it proves each rule: it makes the
+branch, because the owner merged them. The program puts these tests back and runs the check. If the branch changed files
+in test folders that these tests name, it runs the check again with the old ones too. So a branch cannot hide a broken rule with a changed test. Then it proves each rule: it makes the
 change of the Proof: line, and the check must fail and name the test. It takes the Proof: line of the branch, because
 code can move. It works in copies. With --in-place it works in the folder and puts each file back: for CI, and for
 tools that keep the absolute path of the project, such as "pip install -e".
@@ -1580,7 +1581,7 @@ def unpad(mark: str, text: str) -> str:
 
 
 def tests_in(lines: list) -> int:
-    return sum(1 for line in lines if key_of(line) == "Test")
+    return sum(1 for line in lines if key_of(line) == "Test" and "`" in line)  # "Test: the name" is a sentence
 
 
 def key_of(line: str) -> str:
@@ -1640,7 +1641,7 @@ def parse(files: dict, whole: bool) -> dict:
                         rule["proofs"].append({"test": rule["tests"][-1], "file": unpad(a, file),
                                                "old": unpad(b, old), "new": unpad(c, new)})
                     else:
-                        rule["faults"].append("the Proof: line is not in the form of the template")
+                        rule["faults"].append("the Proof: line needs a Test: line before it, and the form of the template")
             rules[title if title not in rules else f"{title} ({path})"] = rule
     return rules
 
@@ -1667,19 +1668,19 @@ class Side:
         self.active = {t: r for t, r in self.rules.items() if not ENDED.match(r["status"])}
         self.tests = {f: self.read(f) for f in self.files if TEST_FILE.search(f) and not f.lower().endswith(".md")
                       and not f.startswith(".agents/")} if self.active else {}
-        code = {p["file"] for r in self.rules.values() for p in r["proofs"]}
+        self.code = code = {p["file"] for r in self.rules.values() for p in r["proofs"]}
         self.homes = {name: [f for f, data in self.tests.items() if f not in code and holds(data, name)]
                       for r in self.active.values() for name in r["tests"]}
 
-    def used(self) -> set:
-        """The files with rule tests, and the helpers and data in test folders that they name."""
+    def helpers(self, code: set) -> set:
+        """The helpers and data in test folders that the rule tests name. Not other tests, and not files of the program."""
         found, new = set(), {f for homes in self.homes.values() for f in homes}
-        helpers = [f for f in self.tests if not TEST_NAME.search(f)]
+        others = [f for f in self.tests if not TEST_NAME.search(f) and f not in code]
         while new:
-            found |= new
             text = b"\n".join(self.tests[f] for f in new)
-            new = {f for f in helpers if f not in found and (
+            new = {f for f in others if f not in found and (
                 Path(f).name == "conftest.py" or holds(text, Path(f).name) or holds(text, Path(f).name.split(".")[0]))}
+            found |= new
         return found
 
     def read(self, rel: str) -> bytes:
@@ -1788,14 +1789,17 @@ def no_file(folder: str, names: list) -> set:
 
 
 def put(folder: Path, files: dict) -> None:
-    """Write these files. None removes a file."""
+    """Write these files: {path: bytes}, or (bytes, mode) to set the rights too. None removes a file."""
     for rel, data in files.items():
+        data, mode = data if isinstance(data, tuple) else (data, None)
         path = folder / rel
         if path.is_symlink() or data is None:
             path.unlink(missing_ok=True)
         if data is not None:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
+            if mode is not None:
+                path.chmod(mode)
 
 
 class Runner:
@@ -1808,10 +1812,13 @@ class Runner:
             raise CannotCompare("the time is over, so some rules were not run")
         if self.in_place:
             return self.here(files, proof)
-        with tempfile.TemporaryDirectory(prefix="rules-") as temp:
+        temp = tempfile.mkdtemp(prefix="rules-")
+        try:
             copy = Path(temp).resolve() / "project"
             shutil.copytree(wiki.ROOT, copy, symlinks=True, ignore=no_file)
             return self.change(copy, files, proof)
+        finally:
+            shutil.rmtree(temp, ignore_errors=True)  # Windows can still hold a file open
 
     def change(self, folder: Path, files: dict, proof) -> tuple:
         put(folder, files)
@@ -1825,7 +1832,7 @@ class Runner:
         paths = {n: wiki.ROOT / n for n in names if inside(wiki.ROOT, n)}
         if any(p.is_symlink() for p in paths.values()):
             raise CannotCompare("--in-place does not work with links. Run it without --in-place")
-        before = {n: p.read_bytes() if p.is_file() else None for n, p in paths.items()}
+        before = {n: (p.read_bytes(), p.stat().st_mode & 0o7777) if p.is_file() else None for n, p in paths.items()}
         try:
             return self.change(wiki.ROOT, files, proof)
         finally:
@@ -1833,8 +1840,6 @@ class Runner:
 
     def start(self, copy: Path) -> tuple:
         env = {k: v for k, v in os.environ.items() if k not in ("FORCE_COLOR", "NODE_TEST_CONTEXT")}
-        if (copy / "src").is_dir():  # before the path of an editable install, which names the original folder
-            env["PYTHONPATH"] = os.pathsep.join([str(copy / "src"), *filter(None, [env.get("PYTHONPATH")])])
         group = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {"start_new_session": True}
         # The output goes to a file: a program left in the background would keep a pipe open.
         with tempfile.TemporaryFile() as out:
@@ -1889,7 +1894,7 @@ def prove(runner: Runner, files: dict, proofs: list) -> list:
             found.append(fault)
         elif code == 0:
             found.append(f"its test does not protect it: the check passes also when {proof['file']} is broken "
-                         "on purpose. Or the check reads the original folder and not a copy: then commit and use --in-place")
+                         "on purpose. Or the check reads the original folder and not a copy: then commit your work and use --in-place")
         elif not fails_by_name(output, proof["test"]):
             found.append(f"its proof fails, but the output does not name the test {proof['test']}")
     return found
@@ -1902,13 +1907,16 @@ def tail(output: str) -> str:
 def check_rules(old: Side, new: Side, runner: Runner) -> tuple:
     """([(rule, fault)], [lines to print]) from real runs."""
     faults, lines = [], []
-    if not old.homes and not new.homes:
-        return faults, [f"note   only text: {title}" for title in new.active]
+    def changed(files) -> dict:
+        return {f: old.tests[f] for f in files
+                if f not in new.files or new.read(f).replace(b"\r\n", b"\n") != old.tests[f].replace(b"\r\n", b"\n")}
+
     # Put the tests of the owner back. A file that the branch did not change needs no second run.
-    back = {f: old.tests[f] for f in old.used()}
-    back = {f: data for f, data in back.items() if f not in new.files or new.read(f).replace(b"\r\n", b"\n") != data.replace(b"\r\n", b"\n")}
-    # Another file with a test of the same name could stand in for the test of the owner.
-    back.update({f: None for name, homes in old.homes.items() if homes for f in new.homes.get(name, []) if f not in old.files})
+    back = changed({f for homes in old.homes.values() for f in homes})
+    # A test of the same name in another file could stand in for the test of the owner.
+    back.update({f: old.tests.get(f) for name, homes in old.homes.items() if homes for f in new.homes.get(name, [])
+                 if f not in homes})
+    helpers = changed(old.helpers(old.code | new.code))
     for side, name in ((old, "the default branch"), (new, "this branch")):
         for title, rule in side.active.items():
             for test in rule["tests"]:
@@ -1926,6 +1934,8 @@ def check_rules(old: Side, new: Side, runner: Runner) -> tuple:
         elif not rule["tests"] and not rule["faults"]:
             lines.append(f"note   only text: {title}")
 
+    if not old.homes and not new.homes:
+        return faults, lines
     code, output, _ = runner.run({})
     ours_passes = code == 0
     if not ours_passes:
@@ -1939,6 +1949,13 @@ def check_rules(old: Side, new: Side, runner: Runner) -> tuple:
             why = ("the test of the owner fails on this branch" if named else
                    "the check fails with the tests of the owner. If the code moved, the owner must agree to the new test")
             faults += [(t, f"{why}\n{tail(output)}") for t in named or ["the check"]]
+    if helpers and owner_passes:
+        code, output, _ = runner.run({**back, **helpers})
+        named = [t for t, r in old.active.items() if any(fails_by_name(output, n) for n in r["tests"])] if code else []
+        names = ", ".join(sorted(helpers))
+        faults += [(t, f"the test of the owner fails with the old {names}\n{tail(output)}") for t in named]
+        if code and not named:
+            lines.append(f"note   the check fails with the old {names}, but no rule test fails. New tests can need the new files. Read this change")
     if back and owner_passes:
         for title, rule in old.active.items():
             twin = new.rules.get(partner(title, rule, new.rules))
@@ -1973,6 +1990,10 @@ def warn() -> None:
             print(f"rules: not compared: {error}")
 
 
+def interrupt(*_):
+    raise KeyboardInterrupt
+
+
 def main(argv: list) -> int:
     wiki.utf8_output()
     minutes, only = 45.0, False
@@ -1992,6 +2013,9 @@ def main(argv: list) -> int:
     elif argv:
         print("usage: python3 .agents/tools/rules.py [folder] [--in-place] [--minutes N] | changes", file=sys.stderr)
         return 2
+    for name in ("SIGTERM", "SIGHUP"):  # as Ctrl-C, so that --in-place puts the files back
+        if hasattr(signal, name):
+            signal.signal(getattr(signal, name), interrupt)
     try:
         owner, ours, old, new = sides()
         found = changes(owner, ours, old, new)
@@ -2005,6 +2029,9 @@ def main(argv: list) -> int:
                 raise CannotCompare('"check" in .agents/project.json is empty')
             more, texts = check_rules(old, new, Runner(owner["check"], minutes, in_place))
             found, lines = found + more, lines + texts
+    except KeyboardInterrupt:
+        print("rules: NOT COMPARED, this is not a pass: it was stopped")
+        return 2
     except (CannotCompare, OSError, ValueError, subprocess.SubprocessError) as error:
         print(f"rules: NOT COMPARED, this is not a pass: {error}")
         return 2

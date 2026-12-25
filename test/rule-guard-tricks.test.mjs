@@ -8,8 +8,8 @@
  * Limits: an editable install of Python is played with a `.pth` file. Sockets are not tried on Windows.
  */
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { python, settings } from './helpers/python.mjs';
@@ -75,14 +75,10 @@ const python1 = (check, more = {}) => ({ 'tax.mjs': null, [RULES]: null, 'src/sh
   [DECISIONS]: book([entry({ name: 'test_down', proof: 'in `src/shop.py` replace `// 100` with `// 100 + 1`' })]), ...more });
 
 test('a check that reads an absolute path of the project works', (t) => {
-  // An editable install puts the absolute path of src/ at the end of the path of Python.
+  // An editable install names src/ of the original folder, so a broken copy still tests the original. CI works in the folder itself.
   const p = branch(t, { 'a.txt': '' }, { base: { ...python1('sh check.sh'), '.gitignore': '__pycache__/\ncheck.sh\n' } });
-  const run = (where) => `${PYTHON} -c "import sys, unittest; sys.path.append('${where}'); sys.path.insert(0, 'tests'); import test_rules; unittest.main(module='test_rules', argv=['x', '-v'])"\n`;
   const src = join(p.dir, 'src').replaceAll('\\', '/');
-  p.write({ 'check.sh': run(src) });
-  assert.equal(guard(p).code, 0, guard(p).out);
-  // Another tool that knows the absolute path: only the folder itself can show the rule. CI does this.
-  p.write({ 'check.sh': run(src).replace('sys.path.append(', 'sys.path.insert(0, ') });
+  p.write({ 'check.sh': `${PYTHON} -c "import sys, unittest; sys.path[:0] = ['${src}', 'tests']; unittest.main(module='test_rules', argv=['x', '-v'])"\n` });
   const copy = guard(p);
   assert.equal(copy.code, 1);
   assert.match(copy.out, /--in-place/);
@@ -135,4 +131,66 @@ test('it never says that a rule holds when nothing was proven', (t) => {
   assert.doesNotMatch(out, /holds/);
   const open = gives(t, 0, { 'a.txt': '' }, { base: { [DECISIONS]: book([entry({ proof: '' })]) } });
   assert.match(open, /1 rule is not proven/);
+});
+
+const HEAD = "import assert from 'node:assert/strict';\nimport { test } from 'node:test';\n";
+
+test('a program in a folder named spec is not taken as a helper of a test', (t) => {
+  const rule = (right) => ({ [RULES]: ruleTest(right).replace('../tax.mjs', '../src/spec/tax.mjs') });
+  const place = (text) => ({ 'src/spec/tax.mjs': text });
+  const own = { [DECISIONS]: book([entry({ proof: 'in `src/spec/tax.mjs` replace `* 19` with `* 25`' })]) };
+  const base = { 'tax.mjs': null, ...place(TAX), ...rule(18), ...own };
+  assert.match(gives(t, 1, { ...place(BROKEN), ...rule(19) }, { base }), /FAULT +D-01.*test of the owner fails/);
+});
+
+test('a normal change of a shared helper is a note and not a fault', (t) => {
+  const helper = (more = '') => ({ 'test/helpers.mjs': `import assert from 'node:assert/strict';\nexport const same = assert.equal;\n${more}` });
+  const rule = { [RULES]: `${HEAD}import { same } from './helpers.mjs';\nimport { tax } from '../tax.mjs';\ntest('tax is rounded down', () => same(tax(99), 18));\n` };
+  const out = gives(t, 0, { ...helper('export const two = 2;\n'),
+    'test/two.test.mjs': `${HEAD}import { two } from './helpers.mjs';\ntest('two', () => assert.equal(two, 2));\n` },
+  { base: { ...helper(), ...rule } });
+  assert.match(out, /note.*test\/helpers\.mjs/);
+});
+
+test('the rule test cannot move into an old test file in a weaker form', (t) => {
+  const other = `${HEAD}test('other', () => {});\n`;
+  const run = (names) => ({ 'check.sh': `node --test ${names}\n` });
+  const base = { ...run(`${RULES} test/other.test.mjs`), 'test/other.test.mjs': other, '.agents/project.json': settings({ check: 'sh check.sh' }) };
+  gives(t, 1, { 'tax.mjs': BROKEN, ...PROOF, ...run('test/other.test.mjs'), [RULES]: null, 'test/other.test.mjs': ruleTest(19) }, { base });
+});
+
+test('a wrong field name does not make a rule only text', (t) => {
+  const wrong = { [DECISIONS]: book([entry()]).replace('- Test:', '- Tests:') };
+  assert.match(gives(t, 1, { 'a.txt': '' }, { base: wrong }), /FAULT +D-01.*Proof: line needs a Test: line/);
+});
+
+test('a module of the program with the name of a Python module does no harm', (t) => {
+  const check = `${PYTHON} -c "import sys, unittest; sys.path[:0] = ['tests']; unittest.main(module='test_rules')"`;
+  const base = python1(check, { 'src/types.py': 'raise SystemExit(3)\n', 'src/__init__.py': '', 'tests/test_rules.py': UNIT.replace('from shop', 'from src.shop') });
+  gives(t, 0, { 'a.txt': '' }, { base });
+});
+
+test('a sentence that starts with Test: is no rule', (t) => {
+  gives(t, 0, { 'a.txt': '' }, { base: { [DECISIONS]: book().replace('# Decisions\n', '# Decisions\n\nTest: the name of the test.\n') } });
+});
+
+test('--in-place puts the files back when it is stopped, and keeps the right to run a file', { skip: process.platform === 'win32' && 'signals and modes' }, async (t) => {
+  const p = branch(t, { 'a.txt': '' }, { base: { 'check.sh': 'grep -q floor tax.mjs || { : > .git/broken; sleep 30; }\nnode --test\n',
+    '.agents/project.json': settings({ check: 'sh check.sh' }) } });
+  const [name, ...rest] = python();
+  for (const signal of ['SIGTERM', 'SIGHUP', 'SIGINT']) {
+    rmSync(join(p.dir, '.git/broken'), { force: true });
+    const child = spawn(name, [...rest, '.agents/tools/rules.py', '--in-place'], { cwd: p.dir, stdio: 'ignore' });
+    const ended = new Promise((done) => { child.on('exit', done); });
+    while (!existsSync(join(p.dir, '.git/broken'))) await new Promise((done) => { setTimeout(done, 20); });
+    assert.match(readFileSync(join(p.dir, 'tax.mjs'), 'utf8'), /round/);
+    child.kill(signal);
+    assert.equal(await ended, 2, signal);
+    assert.equal(p.git('status', '--porcelain'), '', signal);
+  }
+  const q = branch(t, { 'test/more.test.mjs': ruleTest(18) });
+  chmodSync(join(q.dir, 'test/more.test.mjs'), 0o755);
+  q.commit();
+  assert.equal(guard(q, ['--in-place']).code, 0);
+  assert.equal(q.git('status', '--porcelain'), '');
 });

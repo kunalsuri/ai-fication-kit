@@ -36,8 +36,8 @@ Not included:
 **`rules.py` compares the branch with the default branch.** It works in temporary copies and never changes the project.
 
 1. It reads the rules from the decisions of the default branch: each entry with a `Test:` name and a `Proof:` line.
-2. It makes a copy of the branch. It puts these things from the default branch into the copy: each file that holds a rule test, the
-   helpers and data in test folders that such a file names, and the check command.
+2. It makes a copy of the branch. It puts these things from the default branch into the copy: each file that holds a rule test, and
+   the check command.
 3. It runs the check in the copy. The check must pass. This finds a broken rule, also when the branch changed or deleted its test.
 4. For each rule it makes the change of the `Proof:` line in a new copy. The check must fail and name the test. This finds a test
    command that runs nothing. It takes the `Proof:` line **of the branch**. So an agent can correct that line after it moved code, and
@@ -125,8 +125,13 @@ The proof:
   test, and with a deleted test, and `check.py` alone still passes both. An independent review then found five blocking faults, and all have a
   test that failed first. Next step: the owner reads the two open criteria and merges.
 
+- [2026-12-25] A second review found five more blocking faults. My corrections had made four of them. Each has a test that failed first.
+
 ## Tried and failed
 
+- Helpers and data went back together with the rule tests. A new helper function for a new test then gave a red job, and a program in a folder
+  named `spec` was put back too, which hid a broken rule. Now they go back in a run of their own, and only a failed rule test counts there.
+- `PYTHONPATH=src` for copies. A file such as `src/types.py` then hid a module of Python itself.
 - The first version put back only the file with the name of the test. A changed helper, a changed data file or a second test with the same name
   could still hide a broken rule.
 - It said "each rule holds" when it could not read the decisions at all.
